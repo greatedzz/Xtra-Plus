@@ -1,0 +1,52 @@
+name: Xtra+ APK
+
+on:
+  push:
+    branches: [xtra-plus]
+    paths-ignore:
+      - '**.md'
+      - 'Xtra-Menu.html'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xtra-plus-debug
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    if: github.repository == 'greatedzz/Xtra-Plus'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify Gradle wrapper
+        run: echo '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8  gradle/wrapper/gradle-wrapper.jar' | sha256sum -c
+      - name: Build test APK
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Check APK and signature
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Xtra-Plus-debug.apk
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs Xtra-Plus-debug.apk
+          "$tools/aapt" dump badging Xtra-Plus-debug.apk > badging.txt
+          grep -F "package: name='com.github.greatedzz.xtraplus.debug'" badging.txt
+          grep -F "application-label:'Xtra+'" badging.txt
+          if grep -q '^application-debuggable' badging.txt; then exit 1; fi
+          "$tools/aapt" dump xmltree Xtra-Plus-debug.apk AndroidManifest.xml > manifest.txt
+          if grep 'android:authorities' manifest.txt | grep -vF 'com.github.greatedzz.xtraplus.debug.'; then exit 1; fi
+          sha256sum Xtra-Plus-debug.apk >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: Xtra-Plus-debug
+          path: Xtra-Plus-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

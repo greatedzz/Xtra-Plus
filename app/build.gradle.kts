@@ -12,19 +12,11 @@ kotlin {
 }
 
 android {
-    signingConfigs {
-        getByName("debug") {
-            keyAlias = "debug"
-            keyPassword = "123456"
-            storeFile = file("debug-keystore.jks")
-            storePassword = "123456"
-        }
-    }
     namespace = "com.github.andreyasadchy.xtra"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.github.andreyasadchy.xtra"
+        applicationId = "com.github.greatedzz.xtraplus"
         minSdk = 24
         targetSdk = 37
         versionCode = 121
@@ -35,13 +27,15 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-DEBUG"
+            // Disable debugger access and Xtra's verbose HTTP logging on test phones.
+            isDebuggable = false
+            // AGP creates a local debug key. Never sign with the public upstream key.
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
             isShrinkResources = true
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("debug")
         }
     }
     buildFeatures {
