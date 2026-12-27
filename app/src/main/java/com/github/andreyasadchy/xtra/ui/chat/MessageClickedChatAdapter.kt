@@ -30,6 +30,7 @@ import com.github.andreyasadchy.xtra.model.chat.TwitchBadge
 import com.github.andreyasadchy.xtra.model.chat.TwitchEmote
 import com.github.andreyasadchy.xtra.ui.view.NamePaintImageSpan
 import com.github.andreyasadchy.xtra.util.chat.ChatAdapterUtils
+import com.github.andreyasadchy.xtra.util.chat.PreviewRow
 import java.util.Random
 
 class MessageClickedChatAdapter(
@@ -113,7 +114,13 @@ class MessageClickedChatAdapter(
         return ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.chat_list_item, parent, false))
     }
 
+    override fun onViewRecycled(holder: ViewHolder) {
+        holder.previews.clear()
+        super.onViewRecycled(holder)
+    }
+
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+        holder.previews.clear()
         val chatMessage = synchronized(messages) {
             messages.getOrNull(position)
         } ?: return
@@ -128,9 +135,10 @@ class MessageClickedChatAdapter(
         if (chatMessage == selectedMessage) {
             holder.textView.setBackgroundResource(R.color.chatMessageSelected)
         }
+        holder.previews.bind(result.builder, chatMessage.type == ChatMessage.USER_MESSAGE, imageLibrary, emoteSize, gifSize, animateGifs)
         holder.bind(chatMessage, result.builder)
         ChatAdapterUtils.loadImages(
-            fragment, holder.textView, { holder.bind(chatMessage, it) }, result.images, result.imagePaint, result.userName, result.userNameStartIndex,
+            fragment, holder.textView, { if (holder.previews.owns(it)) holder.bind(chatMessage, it) }, result.images, result.imagePaint, result.userName, result.userNameStartIndex,
             backgroundColor, imageLibrary, result.builder, result.translated, emoteSize, badgeSize, gifSize, emoteQuality, animateGifs, enableOverlayEmotes,
             chatMessage, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, false
         )
@@ -253,6 +261,7 @@ class MessageClickedChatAdapter(
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
 
         val textView = itemView as TextView
+        internal val previews = PreviewRow(textView)
 
         fun bind(chatMessage: ChatMessage, formattedMessage: SpannableStringBuilder) {
             textView.apply {

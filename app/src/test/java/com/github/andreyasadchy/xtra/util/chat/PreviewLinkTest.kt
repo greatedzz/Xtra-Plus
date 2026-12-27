@@ -1,0 +1,99 @@
+package com.github.andreyasadchy.xtra.util.chat
+
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.*
+import org.junit.Test
+import java.net.InetAddress
+import java.util.concurrent.atomic.AtomicInteger
+
+class PreviewLinkTest {
+    private val url = "https://i.imgur.com/file?size=2"
+    private val id = "01FHPDFPMG000DWASEV07BSCYM"
+
+    @Test fun exactHostsAndOptionalExtension() {
+        for (host in listOf("tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co",
+            "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com",
+            "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
+            "media.giphy.com", "media12.giphy.com", "media.tenor.com", "media2.tenor.com")) {
+            val value = "https://$host/test?x=a%20b"
+            assertEquals(listOf(value), PreviewLink.parse("$value#fragment")?.sources)
+        }
+        assertNotNull(PreviewLink.parse("HTTPS://I.IMGUR.COM:443/x.jpg"))
+        assertTrue(PreviewLink.parse("https://cdn.7tv.app/emote/$id/3x.webp")!!.emote)
+    }
+
+    @Test fun normalizePagesAndKeepFallbackOrder() {
+        for (page in listOf("7tv.app", "7tv.io", "www.7tv.io", "www.7tv.app")) {
+            val link = PreviewLink.parse("https://$page/emotes/${id.lowercase()}/?a=1#test")!!
+            assertTrue(link.emote)
+            assertEquals(listOf(3, 2, 1).map { "https://cdn.7tv.app/emote/$id/${it}x.webp" }, link.sources)
+        }
+        assertEquals("https://cdn.7tv.app/emote/abcdef012345abcdef012345/3x.webp",
+            PreviewLink.parse("https://7tv.io/emote/ABCDEF012345abcdef012345")?.sources?.first())
+    }
+
+    @Test fun denyBeforeRequest() = runBlocking {
+        val downloads = PreviewDownloads(previewClient().addInterceptor { error("Unexpected request") }.build())
+        for (input in listOf("http://i.imgur.com/a", "https://127.0.0.1/a", "https://[::1]/a", "https://i.imgur.com:444/x",
+            "https://@i.imgur.com/x", "https://user:pass@i.imgur.com/x", "https://i.imgur.com@evil.org/a",
+            "https://i.imgur.com.example.org/a", "https://eblo.id/a", "https://kappa.lol/a", "https://imgur.com/x",
+            "https://giphy.com/x", "https://media3x.tenor.com/x", "https://a.tubbo.lol/x", "https://tubbo.lol/%zz",
+            "https://7tv.app/users/$id", "https://7tv.io/emote/${id}x", "https://7tv.io/emote/$id/test",
+            "https://7tv.io/emotes/ZZZZZZZZZZZZZZZZZZZZZZZZ", "https://7tv.io/emotes/%2e%2e/$id")) {
+            assertNull(input, PreviewLink.parse(input))
+            assertNull(downloads.get(input))
+        }
+    }
+
+    @Test fun localAddressesBlockedAfterLookup() {
+        for (ip in listOf("0.0.0.0", "127.0.0.1", "10.1.1.1", "172.20.0.5", "192.168.0.1", "169.254.169.254",
+            "100.64.0.1", "::1", "fe80::1", "fc00::1", "fd01::1", "::ffff:192.168.0.1", "ff01::1")) {
+            assertFalse(ip, publicAddress(InetAddress.getByName(ip)))
+        }
+        assertTrue(publicAddress(InetAddress.getByName("1.1.1.1")))
+        assertTrue(publicAddress(InetAddress.getByName("2606:4700:4700::1111")))
+    }
+
+    private fun downloads(respond: (Int, Response.Builder) -> Unit): Pair<PreviewDownloads, AtomicInteger> {
+        val calls = AtomicInteger()
+        val client = previewClient().addInterceptor {
+            val request = it.request()
+            check(request.header("Cookie") == null && request.header("Authorization") == null)
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("test")
+                .body("image".toResponseBody()).apply { respond(calls.incrementAndGet(), this) }.build()
+        }.build()
+        return PreviewDownloads(client) to calls
+    }
+
+    @Test fun checkEveryHopAndLimitLoops() = runBlocking {
+        for (destination in listOf("//eblo.id/file", "http://tubbo.lol/a", "https://user@i.ibb.co/x", "https://10.0.0.1/x", "/loop")) {
+            val (store, count) = downloads { n, response ->
+                response.code(302).header("Location", if (n == 1) "https://i.ibb.co/first" else destination)
+            }
+            assertNull(store.get(url))
+            assertEquals(if (destination == "/loop") 4 else 2, count.get())
+        }
+    }
+
+    @Test fun shareBytesAndCacheOriginal() = runBlocking {
+        val (store, count) = downloads { n, response ->
+            if (n == 1) response.code(302).header("Location", "/next")
+        }
+        val results = List(12) { async { store.get(url) } }.awaitAll()
+        results.forEach { assertArrayEquals("image".toByteArray(), it) }
+        assertSame(results.first(), store.get(url))
+        assertEquals(2, count.get())
+    }
+
+    @Test fun rejectOversizeAndErrors() = runBlocking {
+        assertNull(downloads { _, response -> response.code(404) }.first.get(url))
+        assertNull(downloads { _, response ->
+            response.body(ByteArray(MAX_PREVIEW_BYTES.toInt() + 1).toResponseBody())
+        }.first.get(url))
+    }
+}
