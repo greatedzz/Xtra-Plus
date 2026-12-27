@@ -1,0 +1,91 @@
+<!doctype html><html lang="ru"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xtra · Меню смайлов</title>
+<style>
+*{box-sizing:border-box}body{background:#09090b;color:#eee;font:16px system-ui;margin:auto;max-width:510px;height:100dvh;display:flex;flex-direction:column;padding:12px;gap:9px}small,h4{color:#9996a3;font-size:12px;letter-spacing:1px}h4{margin:12px 0 5px;text-transform:uppercase}nav{display:flex;gap:7px}button,input{color:inherit;background:#17171b;border:1px solid #303036;border-radius:4px;padding:10px;font:bold 14px system-ui;cursor:pointer}input{font-weight:400;background:#0e0e10;min-width:0;flex:1;font-size:16px}button:active,.on{background:#292444;color:#ded6ff;border-color:#9381cf}#log{flex:1;overflow:auto;overflow-wrap:anywhere}b{color:#b785ff}main{background:#101013;display:flex;flex-direction:column;gap:8px;height:min(60dvh,460px);padding:9px;margin:0 -9px}section{overflow:auto;flex:1}.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}.grid button{aspect-ratio:1;padding:0;font-size:clamp(20px,7vw,33px);border-color:#756e91;background:#111114}footer{display:flex;gap:5px}footer button{flex:1;padding:10px 0}.row{display:flex;align-items:center;width:100%;border:none;background:none;gap:16px}.row i{width:64px}code{margin-left:auto;color:#999}i{display:inline-block;font:29px system-ui;text-align:center}.ffzW{transform:scaleX(1.7);margin:0 12px}.ffzX{transform:scaleX(-1)}.ffzY{transform:scaleY(-1)}.ffzSpin{animation:r 1.3s linear infinite}.shake{animation:s .1s infinite alternate}.party{animation:p .65s infinite alternate}@keyframes s{to{transform:translate(4px,-3px)}}@keyframes r{to{transform:rotate(360deg)}}@keyframes p{to{filter:hue-rotate(260deg);transform:rotate(20deg)}}
+.row i{width:36px}.row.on{background:#292444}.row.on code{color:#d7c6ff}#preview:not([hidden]){display:flex;align-items:center;gap:14px;min-height:66px;background:#1c1926;padding:6px 18px;font-size:13px;border-radius:6px}#preview button{margin-left:auto;padding:7px}#log div{padding:9px 15px}#log{padding-bottom:10px}
+.ffzW{transform:scaleX(2);margin:0 16px}.wide{transform:scaleX(1.45);margin:0 8px}.tight{margin:0 -4px}.left{transform:rotate(-90deg)}.right{transform:rotate(90deg)}.curse{transform:skew(22deg) scaleY(.65);filter:contrast(2) saturate(3)}
+.rainbow{animation:color 1.4s linear infinite}.hyper{animation:h .13s infinite alternate}.jam{animation:j .36s ease-in-out infinite alternate;transform-origin:bottom}.bounce{animation:b .4s ease-in infinite alternate}.slide{animation:sl 1s infinite alternate}.arrive{animation:ar 1.8s infinite}.leave{animation:lv 1.8s infinite}
+@keyframes color{to{filter:hue-rotate(360deg)}}@keyframes h{to{transform:scale(1.23) rotate(-8deg)}}@keyframes j{from{transform:rotate(-17deg)}to{transform:rotate(17deg)}}@keyframes b{from{transform:translateY(-10px)}to{transform:translateY(4px) scaleY(.8)}}@keyframes sl{from{transform:translateX(-11px)}to{transform:translateX(11px)}}@keyframes ar{0%{transform:translateX(-28px);opacity:0}55%,100%{transform:none;opacity:1}}@keyframes lv{0%,40%{opacity:1}100%{transform:translateX(32px);opacity:0}}
+#samples button{padding:7px;flex:1;font-size:13px}a{color:#bbacf9}a img{display:block;max-height:140px;max-width:95%;border-radius:7px;margin:5px 0}main{height:min(49dvh,440px)}#preview{overflow:auto}#preview>*{flex-shrink:0}input{min-height:40px}#log{min-height:80px}.row{gap:12px;padding:9px 16px}.row code{font-size:12px}#log div{padding:6px}small{font-size:11px}
+</style>
+<small>PRADEN · МАКЕТ БЕЗ ОТПРАВКИ В TWITCH</small>
+<div id="log"><b>Praden</b> Вставь ссылку на смайл 7TV или изображение с разрешённого сервиса и нажми ↑.</div>
+<nav><input id="msg" placeholder="Сообщение или ссылка"><button onclick="send()" aria-label="Отправить в макете">↑</button></nav>
+<main><nav><button id="sm" onclick="mode(false)" class="on">Смайлики</button><button id="fx" onclick="mode(true)">Эффекты</button><button style="margin-left:auto" onclick="msg.value=msg.value.trim().split(' ').slice(0,-1).join(' ');draw()" aria-label="Удалить последнее слово">⌫</button></nav>
+<input id="q" style="flex:none" placeholder="🔍 Поиск смайликов" oninput="draw()">
+<div id="preview" hidden></div><section id="list"></section><footer id="foot"><button onclick="jump(0)">Недавние</button><button onclick="jump(1)">Канал</button><button onclick="jump(3)">Twitch</button></footer></main>
+<script>
+const names='CatJam PepeLaugh Sadge RatDance Clap Bonk Wow FrogLove Aware TeaTime Sleepy Duck Hype Wave Dino CoolCat PartyParrot CatJAM WutFace Kappa PogChamp LUL HeyGuys Kreygasm BibleThump NotLikeThis CoolStoryBob'.split(' '),icons=Array.from('😺🐸😢🐀👏🔨😱💚👀🍵😴🦆🔥👋🦖😎🦜🐈😨🗿😮😂🙋😩😭🤦😏')
+const effects=[
+['Шире','w!','wide'],['Зеркально','h!','ffzX'],['Вверх ногами','v!','ffzY'],['Без отступа','z!','tight'],['Проклятый','c!','curse'],['Влево','l!','left'],['Вправо','r!','right'],['Вечеринка','p!','party'],['Тряска','s!','shake'],
+['Вдвое шире','ffzW'],['Зеркально','ffzX'],['Вверх ногами','ffzY'],['Проклятый','ffzCursed','curse'],['Вращение','ffzSpin'],['Радуга','ffzRainbow','rainbow'],['Гипер','ffzHyper','hyper'],['Покачивание','ffzJam','jam'],['Прыжки','ffzBounce','bounce'],['Скольжение','ffzSlide','slide'],['Приход','ffzArrive','arrive'],['Уход','ffzLeave','leave']]
+for(const [i,t] of ['spin','rainbow','hyper','jam','bounce','slide','arrive','leave','wide','flip','flipv','cursed','shake'].entries()){
+ const [label,key,cl]=effects[[13,14,15,16,17,18,19,20,0,10,11,12,8][i]]
+ effects.push([label,'+'+t,cl||key])
+}
+let recent=[],ef=false
+function add(t){msg.value=(msg.value.trim()+' '+t).trim();if(ef)mode(false)}
+function mode(v){ef=v;sm.classList.toggle('on',!v);fx.classList.toggle('on',v);q.hidden=v;foot.style.display=v?'none':'flex';draw();list.scrollTop=0}
+function jump(i){q.value='';draw();list.scrollTop=document.getElementById('h'+i).getBoundingClientRect().top-list.getBoundingClientRect().top+list.scrollTop}
+
+const effect=t=>effects.find(a=>a[1]===t)
+function decorate(node,t){
+ const wrap=document.createElement('i')
+ wrap.className=effect(t)[2]||t
+ node.replaceWith(wrap);wrap.append(node);return wrap
+}
+msg.oninput=()=>{if(ef)draw()}
+function draw(){
+ const scroll=list.scrollTop
+ list.replaceChildren();preview.hidden=!ef
+ if(ef){
+ const words=msg.value.trim().split(/\s+/)
+ let k=words.length-1
+ while(k>=0&&effect(words[k]))k--
+ const last=names.indexOf(words[k]), active=words.slice(k+1)
+ preview.replaceChildren()
+ if(last<0){preview.textContent='Выбери эффект для примера с 🦆'}else{
+ let node=document.createElement('i');node.textContent=icons[last];preview.append(node)
+ for(const t of active)node=decorate(node,t)
+ preview.append(active.length?'Выбрано '+active.length+' из '+effects.length:'Можно выбрать несколько')
+ function update(arr){msg.value=words.slice(0,k+1).concat(arr).join(' ');msg.scrollLeft=msg.scrollWidth;draw()}
+ if(active.length){let reset=document.createElement('button');reset.textContent='Сбросить';reset.onclick=()=>update([]);preview.append(reset)}
+ }
+ effects.forEach(([label,t,c],i)=>{
+ if(i===0||i===2)list.insertAdjacentHTML('beforeend','<h4>'+(i?'Эффекты':'FrankerFaceZ')+'</h4>')
+ const b=document.createElement('button'),on=active.includes(t)
+ b.className='row'+(on?' on':'');b.setAttribute('aria-pressed',String(on))
+ b.innerHTML='<i class="'+(c||t)+'">'+(icons[last]||'🦆')+'</i>'+label+'<code>'+(on?'✓ ':'')+t+'</code>'
+ b.onclick=()=>{if(last<0){msg.value=(msg.value.trim()+' Duck '+t).trim();draw();return}update(on?active.filter(x=>x!==t):active.concat(t))};list.append(b)
+ })
+ list.scrollTop=scroll;return
+}
+let term=q.value.trim().toLowerCase().replace(/^:/,'')
+;[recent,names.slice(0,14),names.slice(14,18),names.slice(18)].forEach((a,i)=>{a=a.filter(n=>n.toLowerCase().includes(term));if(term&&(!i||!a.length))return
+list.insertAdjacentHTML('beforeend','<h4 id="h'+i+'">'+['Недавние','7TV · Канал Praden','BetterTTV · Канал Praden','Twitch'][i]+'</h4>')
+let g=document.createElement('div');if(!a.length)g.innerHTML='<small>Здесь появятся отправленные смайлы</small>';else g.className='grid';for(let n of a){let b=document.createElement('button');b.title=n;b.textContent=icons[names.indexOf(n)];b.onclick=()=>add(n);g.append(b)}list.append(g)})
+if(!list.children.length)list.textContent='Ничего не найдено'}
+
+const allowed=new Set('tubbo.lol kappalol.fun iili.io i.imgur.com i.ibb.co files.catbox.moe litter.catbox.moe i.postimg.cc cdn.discordapp.com cdn.7tv.app cdn.betterttv.net cdn.frankerfacez.com static-cdn.jtvnw.net 7tv.app www.7tv.app 7tv.io www.7tv.io'.split(' '))
+function appendToken(div,t){
+ let u
+ try{u=new URL(t)}catch{}
+ if(!u||u.protocol!=='https:'||u.username||u.password){div.append(t+' ');return}
+ const a=document.createElement('a');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent=t;div.append(a,' ')
+ if(u.port||u.hostname==='localhost'||u.hostname.endsWith('.local')||!u.hostname.includes('.')||/^[0-9.]+$/.test(u.hostname))return
+ const host=u.hostname.replace(/\.$/,'')
+ if(!allowed.has(host)&&!/^media[0-9]*\.giphy\.com$/.test(host)&&!/^media[0-9]*\.tenor\.com$/.test(host))return
+ const page=/^(www\.)?7tv\.(app|io)$/.test(host)
+ const match=page&&u.pathname.match(/^\/emotes?\/([a-f0-9]{24}|[0-9a-z]{26})\/?$/i)
+ if(page&&!match)return
+ const id=match&&(match[1].length===26?match[1].toUpperCase():match[1].toLowerCase())
+ const sources=id?[3,2,1].map(n=>'https://cdn.7tv.app/emote/'+id+'/'+n+'x.webp'):[u.href]
+ const img=new Image();img.referrerPolicy='no-referrer';img.alt=u.hostname
+ a.textContent='Загрузка · '+u.hostname
+ img.onload=()=>{a.replaceChildren(img);log.scrollTop=log.scrollHeight}
+ if(id){img.style.cssText='display:inline-block;height:44px;width:auto;max-width:90%;object-fit:contain;vertical-align:middle;margin:2px';img.alt='Смайл 7TV'}
+ img.onerror=()=>{if(sources.length)img.src=sources.shift();else a.textContent=t}
+ img.src=sources.shift()
+}
+msg.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)send()}
+function send(){if(!msg.value.trim())return;let div=document.createElement('div');div.innerHTML='<b>Вы</b> ';let prev;for(let t of msg.value.trim().split(/\s+/)){let e=effects.find(a=>a[1]==t);if(e&&prev){prev=decorate(prev,t);continue}prev=null;if(names.includes(t)){recent=[t,...recent.filter(n=>n!==t)];prev=document.createElement('i');prev.textContent=icons[names.indexOf(t)];div.append(prev)}else appendToken(div,t)}log.append(div);log.scrollTop=log.scrollHeight;msg.value=q.value='';mode(false)}draw()
+</script></html>
