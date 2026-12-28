@@ -33,6 +33,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.github.andreyasadchy.xtra.XtraApp
+import com.github.andreyasadchy.xtra.ui.view.ChatMessageTextView
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CancellationException
@@ -138,8 +139,9 @@ internal class PreviewRow @JvmOverloads constructor(
             val start = text.getSpanStart(span)
             val end = text.getSpanEnd(span)
             val link = PreviewLink.parse(text.substring(start, end)) ?: continue
-            val height = if (link.emote) emoteSize else gifSize
-            val preview = PreviewSpan(view, store, link, height.coerceIn(1, 512), library, animate)
+            val preset = if (link.emote) null else ChatImageSize.read(view.context)
+            val height = preset?.heightPx(view.resources.displayMetrics.density, gifSize) ?: emoteSize.coerceAtLeast(1)
+            val preview = PreviewSpan(view, store, link, preset, height, library, animate)
             // Preserve the URLSpan and all original offsets, including adjacent Twitch emotes.
             text.setSpan(preview, start, end, SPAN_EXCLUSIVE_EXCLUSIVE)
             spans.add(preview)
@@ -185,11 +187,12 @@ private class PreviewSpan(
     private val view: TextView,
     private val store: PreviewDownloads,
     private val link: PreviewLink,
+    private val preset: ChatImageSize?,
     private val height: Int,
     private val library: String?,
     private val animate: Boolean
 ) : ReplacementSpan(), Drawable.Callback {
-    private var width = height
+    private var width = if (link.emote) height else height * 2
     private var image: Drawable? = null
     private var loading = false
     private var poster: Drawable? = null
@@ -202,8 +205,11 @@ private class PreviewSpan(
     private var target: CustomTarget<Drawable>? = null
 
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
-        val available = (view.parent as? View)?.width?.takeIf { it > 0 } ?: view.resources.displayMetrics.widthPixels
-        width = minOf(if (link.emote) height else height * 2, (available - view.paddingLeft - view.paddingRight).coerceAtLeast(1))
+        // Measure the whole span against the message, never just the space left after
+        // the name. Android can then break at the space before the URL as one unit.
+        val content = (view as? ChatMessageTextView)?.messageWidth?.takeIf { it > 0 }
+            ?: (view.width - view.compoundPaddingLeft - view.compoundPaddingRight)
+        if (content > 0) width = preset?.widthPx(content, height) ?: minOf(height, content)
         if (fm != null) {
             paint.getFontMetricsInt(fm)
             val center = (fm.ascent + fm.descent) / 2
@@ -326,7 +332,7 @@ private class PreviewSpan(
         try {
             val drawable = decoders.withPermit {
                 if (withContext(Dispatchers.Default) { previewFormat(bytes) } != "image/gif") return
-                decodePlatform(ByteBuffer.wrap(bytes), if (link.emote) height else height * 2, "image/gif")
+                decodePlatform(ByteBuffer.wrap(bytes), width, "image/gif")
             }
             if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
                 poster = drawable
@@ -341,7 +347,7 @@ private class PreviewSpan(
     }
 
     private suspend fun decodeMapped(buffer: ByteBuffer): Drawable? {
-        val maxWidth = if (link.emote) height else height * 2
+        val maxWidth = width
         val type = withContext(Dispatchers.Default) { previewFormat(buffer) } ?: return null
         // Platform decoding accepts a direct buffer. Some library fetchers otherwise
         // copy the whole file, and Glide hashes the ByteBuffer on the UI thread.
@@ -374,7 +380,7 @@ private class PreviewSpan(
     private suspend fun decode(data: PreviewData.Small, type: String): Drawable? {
         val still = type == "image/jpeg" || type == "image/png"
         val context = view.context.applicationContext
-        val maxWidth = if (link.emote) height else height * 2
+        val maxWidth = width
         if (type == "image/gif" && Build.VERSION.SDK_INT >= 28) {
             try {
                 return decodePlatform(ByteBuffer.wrap(data.bytes), maxWidth, type)

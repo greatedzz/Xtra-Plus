@@ -211,6 +211,7 @@ object C {
     const val CHAT_BADGE_SIZE = "chat_badge_size"
     const val CHAT_UNLIMITED_PREVIEWS = "chat_unlimited_previews"
     const val CHAT_SHOW_GIF_MESSAGES = "chat_show_gif_messages"
+    const val CHAT_IMAGE_SIZE = "chat_image_size"
     const val CHAT_GIF_SIZE = "chat_gif_size"
     const val CHAT_RANDOM_COLOR = "chat_randomcolor"
     const val CHAT_THEME_ADAPTED_USERNAME_COLOR = "chat_theme_adapted_username_color"

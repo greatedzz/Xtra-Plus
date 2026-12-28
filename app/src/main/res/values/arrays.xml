@@ -53,6 +53,16 @@
         <item>4</item>
     </string-array>
 
+    <string-array name="chatImageSizeEntries">
+        <item>@string/chat_image_size_compact</item>
+        <item>@string/chat_image_size_medium</item>
+    </string-array>
+
+    <string-array name="chatImageSizeValues" translatable="false">
+        <item>compact</item>
+        <item>medium</item>
+    </string-array>
+
     <string-array name="imageLibraryEntries">
         <item>@string/imageLibraryEntries1</item>
         <item>@string/imageLibraryEntries2</item>

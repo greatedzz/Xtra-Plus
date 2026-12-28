@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import com.github.andreyasadchy.xtra.util.chat.ChatImageSize
 import com.github.andreyasadchy.xtra.util.chat.PreviewLink
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.addTextChangedListener
@@ -77,6 +78,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     private val binding get() = _binding!!
     private val viewModel: ChatViewModel by viewModels { ChatViewModelFactory }
     private var adapter: ChatAdapter? = null
+    private var lastImageSize: ChatImageSize? = null
 
     private var isChatTouched = false
     private var showChatStatus = false
@@ -853,6 +855,11 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
 
     override fun onResume() {
         super.onResume()
+        val imageSize = ChatImageSize.read(requireContext())
+        if (lastImageSize != null && lastImageSize != imageSize) {
+            adapter?.let { it.notifyItemRangeChanged(0, it.itemCount) }
+        }
+        lastImageSize = imageSize
         val args = requireArguments()
         val channelId = args.getString(KEY_CHANNEL_ID)
         val channelLogin = args.getString(KEY_CHANNEL_LOGIN)

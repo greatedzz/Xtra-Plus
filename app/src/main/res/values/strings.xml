@@ -603,6 +603,9 @@
     <string name="default_values">Default values</string>
     <string name="add_item">Add item</string>
     <string name="delete_item_message">Are you sure you want to delete this item?</string>
+    <string name="chat_image_size">Chat image size</string>
+    <string name="chat_image_size_compact">Compact (default)</string>
+    <string name="chat_image_size_medium">Medium</string>
     <string name="chat_gif_size">GIF size</string>
     <string name="show_gif_messages">Show GIF messages</string>
     <string name="proxy_timeout">Proxy timeout</string>

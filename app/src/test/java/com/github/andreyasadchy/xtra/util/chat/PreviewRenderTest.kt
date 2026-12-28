@@ -1,18 +1,25 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.Point
 import android.graphics.Rect
 import android.os.Looper
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
+import android.view.View.MeasureSpec
 import android.widget.TextView
+import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import com.github.andreyasadchy.xtra.XtraApp
+import com.github.andreyasadchy.xtra.util.C
+import com.github.andreyasadchy.xtra.util.prefs
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody
@@ -57,7 +64,7 @@ class PreviewRenderTest : LifecycleOwner {
     )
 
     private inner class Row(store: PreviewDownloads, val url: String, mode: String, animate: Boolean, viewer: Int) {
-        private val view = object : TextView(RuntimeEnvironment.getApplication()) {
+        val view = object : TextView(RuntimeEnvironment.getApplication()) {
             override fun getWindowVisibility() = VISIBLE
             override fun isShown() = true
             override fun getGlobalVisibleRect(rect: Rect, offset: Point?): Boolean {
@@ -86,6 +93,40 @@ class PreviewRenderTest : LifecycleOwner {
             Thread.sleep(6)
         } while (System.nanoTime() < deadline)
         fail("Timed out waiting for preview")
+    }
+
+    @Test fun mediumFitsWholeFourByThreeImageInsideBothBounds() {
+        val prefs = RuntimeEnvironment.getApplication().prefs()
+        prefs.edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
+        val store = store { PreviewFixtures.samples[2].toResponseBody() } // opaque 32 × 24 GIF
+        try {
+            for (widthDp in listOf(200, 460)) {
+                val row = Row(store, "https://tubbo.lol/fit.gif", "0", false, 1)
+                val view = row.view
+                val density = view.resources.displayMetrics.density
+                val width = (widthDp * density).toInt()
+                val height = (170 * density).toInt()
+                view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                view.layout(0, 0, width, view.measuredHeight)
+                await { !row.preview.busy }
+                assertEquals(1, row.preview.readyCount)
+                val span = row.text.getSpans(0, row.text.length, ReplacementSpan::class.java).single()
+                val start = row.text.getSpanStart(span)
+                val maxWidth = span.getSize(view.paint, row.text, start, row.text.length, null)
+                assertEquals((width * .62f).toInt(), maxWidth)
+                val bitmap = Bitmap.createBitmap(width, height * 2, Bitmap.Config.ARGB_8888)
+                span.draw(Canvas(bitmap), row.text, start, row.text.length, 0f, 0, height, height * 2, view.paint)
+                val bounds = Rect()
+                for (y in 0 until bitmap.height) for (x in 0 until width) {
+                    if (bitmap.getPixel(x, y) ushr 24 != 0) bounds.union(x, y, x + 1, y + 1)
+                }
+                assertEquals(minOf(maxWidth.toDouble(), height * 4.0 / 3), bounds.width().toDouble(), 1.0)
+                assertEquals(minOf(height.toDouble(), maxWidth * 3.0 / 4), bounds.height().toDouble(), 1.0)
+                row.preview.clear()
+            }
+        } finally {
+            prefs.edit { remove(C.CHAT_IMAGE_SIZE) }
+        }
     }
 
     @Test fun incomingMediaAcrossAllHostsAndImageLibraries() {

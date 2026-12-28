@@ -583,6 +583,9 @@
     <string name="default_values">Значения по умолчанию</string>
     <string name="add_item">Добавить элемент</string>
     <string name="delete_item_message">Вы уверены, что хотите удалить этот элемент?</string>
+    <string name="chat_image_size">Размер изображений в чате</string>
+    <string name="chat_image_size_compact">Компактный (по умолчанию)</string>
+    <string name="chat_image_size_medium">Средний</string>
     <string name="chat_gif_size">Размер GIF</string>
     <string name="show_gif_messages">Показывать GIF-сообщения</string>
     <string name="proxy_timeout">Тайм-аут прокси</string>
