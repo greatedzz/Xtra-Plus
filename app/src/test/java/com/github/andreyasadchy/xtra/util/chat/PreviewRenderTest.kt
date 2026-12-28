@@ -1,0 +1,190 @@
+package com.github.andreyasadchy.xtra.util.chat
+
+import android.graphics.ImageDecoder
+import android.graphics.Point
+import android.graphics.Rect
+import android.os.Looper
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.URLSpan
+import android.widget.TextView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import com.github.andreyasadchy.xtra.XtraApp
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.buffer
+import okio.source
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.ConscryptMode
+import org.robolectric.annotation.GraphicsMode
+import java.io.ByteArrayInputStream
+import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], application = XtraApp::class, manifest = Config.NONE)
+@ConscryptMode(ConscryptMode.Mode.OFF)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class PreviewRenderTest : LifecycleOwner {
+    override val lifecycle = LifecycleRegistry(this)
+
+    @Before fun start() { lifecycle.currentState = Lifecycle.State.RESUMED }
+    @After fun stop() { lifecycle.currentState = Lifecycle.State.DESTROYED }
+
+    private fun store(body: (String) -> ResponseBody) = PreviewDownloads(
+        previewClient().addInterceptor { chain ->
+            val request = chain.request()
+            Response.Builder().request(request).protocol(Protocol.HTTP_2).code(200).message("OK")
+                .body(body(request.url.toString())).build()
+        }.build()
+    )
+
+    private inner class Row(store: PreviewDownloads, val url: String, mode: String, animate: Boolean, viewer: Int) {
+        private val view = object : TextView(RuntimeEnvironment.getApplication()) {
+            override fun getWindowVisibility() = VISIBLE
+            override fun isShown() = true
+            override fun getGlobalVisibleRect(rect: Rect, offset: Point?): Boolean {
+                rect.set(0, 0, 800, 400)
+                return true
+            }
+        }
+        val preview = PreviewRow(view, store)
+        val text = SpannableStringBuilder("Viewer$viewer: ").apply {
+            append(url, URLSpan(url), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        init {
+            view.setViewTreeLifecycleOwner(this@PreviewRenderTest)
+            preview.bind(text, true, mode, 44, 128, animate)
+            view.text = text
+            preview.onViewAttachedToWindow(view)
+            preview.onPreDraw()
+        }
+    }
+
+    private fun await(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)
+        do {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(15))
+            if (condition()) return
+            Thread.sleep(6)
+        } while (System.nanoTime() < deadline)
+        fail("Timed out waiting for preview")
+    }
+
+    @Test fun incomingMediaAcrossAllHostsAndImageLibraries() {
+        val samples = PreviewFixtures.samples
+        val formats = listOf("jpg", "png", "gif", "webp", "webp", "avif")
+        val sources = ConcurrentHashMap<String, Int>()
+        val store = store { samples[sources.getValue(it)].toResponseBody() }
+        val errors = mutableListOf<String>()
+        repeat(36) { wave ->
+            val mode = (wave / 12).toString()
+            val animate = wave % 12 < 6
+            val rows = PreviewFixtures.hosts.mapIndexed { i, host ->
+                val format = (i + wave) % formats.size
+                val id = (wave * 100 + i + 1).toString(16).padStart(24, '0')
+                val path = when {
+                    host == "static-cdn.jtvnw.net" -> "emoticons/v2/$id"
+                    host.startsWith("cdn.") -> "emote/$id/3x.webp"
+                    "7tv." in host -> "emotes/$id"
+                    else -> "$id.${formats[format]}"
+                }
+                val url = "https://$host/$path"
+                PreviewLink.parse(url)!!.sources.forEach { sources[it] = format }
+                Row(store, url, mode, animate, (wave * 21 + i) % 150) to format
+            }
+            await { rows.none { it.first.preview.busy } }
+            for ((row, format) in rows) {
+                val supported = format != 5 || ImageDecoder.isMimeTypeSupported("image/avif")
+                val animated = animate && (format == 2 || format == 4)
+                val preview = row.preview
+                if (preview.readyCount != (if (supported) 1 else 0) ||
+                    preview.runningCount != (if (animated) 1 else 0)) {
+                    errors += "${row.url} format=$format mode=$mode animate=$animate"
+                }
+                assertEquals(row.url, row.text.getSpans(0, row.text.length, URLSpan::class.java).single().url)
+                preview.clear()
+                assertFalse(preview.busy)
+            }
+        }
+        assertTrue(errors.take(5).toString(), errors.isEmpty())
+    }
+
+    @Test fun twoViewersShareOneSlowGifAndCanLeaveIndependently() {
+        val gate = CountDownLatch(1)
+        val calls = AtomicInteger()
+        val gif = PreviewFixtures.samples[2]
+        // A large comment after the frames lets us pause a lengthless response before EOF.
+        val bytes = gif.dropLast(1).toByteArray() + byteArrayOf(0x21, 0xfe.toByte()) +
+            ByteArray(256 * 600) { (if (it % 256 == 0) -1 else 65).toByte() } + byteArrayOf(0, 0x3b)
+        val store = store {
+            calls.incrementAndGet()
+            object : ByteArrayInputStream(bytes) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (pos >= 64 * 1024) gate.await(15, TimeUnit.SECONDS)
+                    return super.read(b, off, len)
+                }
+            }.source().buffer().asResponseBody(contentLength = -1)
+        }
+        val url = "https://tubbo.lol/example.gif"
+        val a = Row(store, url, "0", true, 1)
+        val b = Row(store, url, "2", true, 2)
+        try {
+            await { a.preview.posterCount == 1 && b.preview.posterCount == 1 }
+            assertTrue(b.preview.busy)
+            a.preview.clear()
+        } finally {
+            gate.countDown()
+        }
+        await { !b.preview.busy }
+        assertEquals(1, calls.get())
+        assertEquals(0, a.preview.readyCount)
+        assertEquals(0, b.preview.posterCount)
+        assertEquals(1, b.preview.runningCount)
+        b.preview.clear()
+    }
+
+    @Test fun brokenResponsesDoNotPoisonSubsequentMessages() {
+        val attempts = ConcurrentHashMap<String, AtomicInteger>()
+        val store = store { url ->
+            val count = attempts.computeIfAbsent(url) { AtomicInteger() }.incrementAndGet()
+            when {
+                count > 1 -> PreviewFixtures.samples[1]
+                "html" in url -> "<html>service unavailable</html>".toByteArray()
+                else -> byteArrayOf(71, 73, 70, 56, 57, 97)
+            }.toResponseBody()
+        }
+        for (attempt in 0..1) {
+            val rows = PreviewFixtures.hosts.take(17).flatMapIndexed { i, host ->
+                listOf("html", "broken").map { file ->
+                    Row(store, "https://$host/$file.gif", "0", true, i + 30 * attempt)
+                }
+            }
+            await { rows.none { it.preview.busy } }
+            for (row in rows) {
+                assertEquals(attempt, row.preview.readyCount)
+                assertEquals(row.url, row.text.getSpans(0, row.text.length, URLSpan::class.java).single().url)
+                row.preview.clear()
+            }
+        }
+        assertEquals(34, attempts.size)
+        assertTrue(attempts.values.all { it.get() == 2 })
+    }
+}

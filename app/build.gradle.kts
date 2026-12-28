@@ -19,14 +19,14 @@ android {
         applicationId = "com.github.greatedzz.xtraplus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 125
+        versionCode = 126
         versionName = "2.61.1"
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-plus.5"
+            versionNameSuffix = "-plus.6"
             // Disable debugger access and Xtra's verbose HTTP logging on test phones.
             isDebuggable = false
             // AGP creates a local debug key. Never sign with the public upstream key.
@@ -45,6 +45,7 @@ android {
     androidResources {
         generateLocaleConfig = true
     }
+    testOptions.unitTests.isIncludeAndroidResources = true
     lint {
         disable += "ContentDescription"
     }
@@ -60,6 +61,7 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     compileOnly("com.google.j2objc:j2objc-annotations:3.0.0") // OkHttpDataSource SettableFuture
     implementation("com.google.mlkit:language-id:17.0.6")
     implementation("com.google.mlkit:translate:17.0.3")
@@ -111,6 +113,11 @@ dependencies {
     implementation(libs.glide.webpdecoder)
 
     implementation(libs.coroutines)
+}
+
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "1100m"
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
 }
 
 apollo {

@@ -53,18 +53,27 @@ internal fun readPreview(
     body: ResponseBody,
     cacheDir: File? = null,
     call: Call? = null,
+    progress: PreviewTransfer? = null,
     unlimited: () -> Boolean = { false }
 ): PreviewData? {
     val length = body.contentLength()
-    if (length > DEFAULT_PREVIEW_BYTES && !unlimited()) return null
+    progress?.total = length
+    if (length > Int.MAX_VALUE) return null
+    if (length > DEFAULT_PREVIEW_BYTES && !unlimited()) {
+        Diagnostics.record(Diagnostics.Event.PREVIEW_LIMIT)
+        return null
+    }
     val source = body.source()
-    if (length <= MEMORY_THRESHOLD) {
+    if (length <= MEMORY_THRESHOLD || progress != null) {
         // Check between buffered reads even when the response has no known length.
-        while (source.buffer.size <= MEMORY_THRESHOLD) {
+        while (source.buffer.size <= MEMORY_THRESHOLD &&
+            (length <= MEMORY_THRESHOLD || progress?.probing == true)) {
             if (call?.isCanceled() == true) return null
+            progress?.inspect(source.buffer)
+            if (length > MEMORY_THRESHOLD && progress?.probing != true) break
             if (!source.request(source.buffer.size + 1)) {
+                if (length >= 0 && length != source.buffer.size) return null
                 val bytes = source.readByteArray()
-                if (length >= 0 && length != bytes.size.toLong()) return null
                 return PreviewData.Small(bytes)
             }
         }
@@ -73,7 +82,6 @@ internal fun readPreview(
     // death leave no file behind. A read-only mapping keeps encoded frames off the heap.
     // A single mapped ByteBuffer is indexed by Int. Fail cleanly if the platform
     // cannot address this resource, independent of the user's download preference.
-    if (length > Int.MAX_VALUE) return null
     if (cacheDir != null && length > cacheDir.usableSpace - DISK_RESERVE) return null
     val file = File.createTempFile("xtra-preview-", ".tmp", cacheDir)
     try {
@@ -87,7 +95,11 @@ internal fun readPreview(
                 val n = source.read(chunk)
                 if (n == -1) break
                 total += n
-                if (total > Int.MAX_VALUE || (total > DEFAULT_PREVIEW_BYTES && !unlimited())) return null
+                progress?.received = total
+                if (total > Int.MAX_VALUE || (total > DEFAULT_PREVIEW_BYTES && !unlimited())) {
+                    Diagnostics.record(Diagnostics.Event.PREVIEW_LIMIT)
+                    return null
+                }
                 if (cacheDir != null && total >= checkSpaceAt) {
                     if (cacheDir.usableSpace < DISK_RESERVE + SPACE_CHECK_INTERVAL) return null
                     checkSpaceAt = total + SPACE_CHECK_INTERVAL
@@ -126,7 +138,7 @@ internal fun previewClient() = OkHttpClient.Builder()
     })
     .dispatcher(Dispatcher().apply { maxRequests = 3 })
     .followRedirects(false)
-    .retryOnConnectionFailure(false)
+    .retryOnConnectionFailure(true) // Recover stale connections and try alternative public DNS addresses for GETs.
     .connectTimeout(4, TimeUnit.SECONDS)
     .readTimeout(12, TimeUnit.SECONDS)
     .callTimeout(90, TimeUnit.SECONDS)
@@ -137,7 +149,7 @@ internal class PreviewDownloads(
     private val unlimited: () -> Boolean = { false }
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private class Pending(val task: Deferred<PreviewData?>, var readers: Int = 0)
+    private class Pending(val transfer: PreviewTransfer, val task: Deferred<PreviewData?>, var readers: Int = 0)
     private val pending = mutableMapOf<String, Pending>()
 
     // Keep encoded bytes only. Each row needs its own animation and callback.
@@ -145,7 +157,7 @@ internal class PreviewDownloads(
     private val mapped = LinkedHashMap<String, PreviewData.Mapped>(2, 0.75f, true)
     private var cacheBytes = 0
 
-    suspend fun get(source: String): PreviewData? {
+    suspend fun get(source: String, onTransfer: (PreviewTransfer) -> Unit = {}): PreviewData? {
         val url = PreviewLink.direct(source) ?: return null
         val request = synchronized(this) {
             cache[url]?.let {
@@ -158,14 +170,16 @@ internal class PreviewDownloads(
                 return null
             }
             pending.getOrPut(url) {
-                Pending(scope.async {
+                val transfer = PreviewTransfer()
+                Pending(transfer, scope.async {
                     // Ignore rows that scroll offscreen before a network transfer is useful.
                     delay(100)
-                    withTimeoutOrNull(92_000) { download(url) }
+                    withTimeoutOrNull(92_000) { download(url, transfer) }
                 })
             }.also { it.readers++ }
         }
         try {
+            onTransfer(request.transfer)
             val result = request.task.await() ?: return null
             synchronized(this) {
                 if (result is PreviewData.Mapped) {
@@ -192,10 +206,20 @@ internal class PreviewDownloads(
         }
     }
 
-    private suspend fun download(initial: String): PreviewData? {
+    // A CDN can answer with an HTML error page and HTTP 200. Do not keep
+    // serving that body to later viewers once the decoder has rejected it.
+    @Synchronized fun discard(source: String, data: PreviewData) {
+        if (data is PreviewData.Small && cache[source] === data) {
+            cache.remove(source)
+            cacheBytes -= data.bytes.size
+        }
+        if (data is PreviewData.Mapped && mapped[source] === data) mapped.remove(source)
+    }
+
+    private suspend fun download(initial: String, transfer: PreviewTransfer): PreviewData? {
         var url = initial
         repeat(4) {
-            val result = fetch(url) ?: return null
+            val result = fetch(url, transfer) ?: return null
             result.data?.let { return it }
             val next = try {
                 URI(url).resolve(result.redirect ?: return null).toString()
@@ -211,7 +235,7 @@ internal class PreviewDownloads(
 
     private class Result(val data: PreviewData? = null, val redirect: String? = null)
 
-    private suspend fun fetch(url: String): Result? = suspendCancellableCoroutine { continuation ->
+    private suspend fun fetch(url: String, transfer: PreviewTransfer): Result? = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(Request.Builder().url(url).build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
@@ -228,10 +252,14 @@ internal class PreviewDownloads(
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
                             it.code != 200 -> null
-                            else -> readPreview(body, cacheDir, call, unlimited)?.let { data -> Result(data = data) }
+                            else -> readPreview(body, cacheDir, call, transfer, unlimited)?.let { data -> Result(data = data) }
                         }
                     }
-                } catch (_: IOException) {
+                } catch (e: IOException) {
+                    if (!call.isCanceled()) Diagnostics.record(
+                        if (e is java.io.InterruptedIOException) Diagnostics.Event.PREVIEW_TIMEOUT
+                        else Diagnostics.Event.PREVIEW_IO, transfer.received
+                    )
                     null
                 }
                 if (!call.isCanceled()) {

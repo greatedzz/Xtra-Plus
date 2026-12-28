@@ -39,6 +39,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
@@ -100,7 +103,10 @@ private fun previewFormat(buffer: ByteBuffer): String? {
     return checkedType(bounds, header)
 }
 
-internal class PreviewRow(private val view: TextView) :
+internal class PreviewRow @JvmOverloads constructor(
+    private val view: TextView,
+    private val store: PreviewDownloads = downloads
+) :
     View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
     private val visibleRect = Rect()
     private var observer: ViewTreeObserver? = null
@@ -108,6 +114,11 @@ internal class PreviewRow(private val view: TextView) :
     private val autoLink = view.autoLinkMask
     private val spans = mutableListOf<PreviewSpan>()
     private var current: SpannableStringBuilder? = null
+
+    internal val readyCount get() = spans.count { it.ready }
+    internal val posterCount get() = spans.count { it.hasPoster }
+    internal val runningCount get() = spans.count { it.running }
+    internal val busy get() = spans.any { it.busy }
 
     fun owns(text: SpannableStringBuilder) = current === text
 
@@ -128,7 +139,7 @@ internal class PreviewRow(private val view: TextView) :
             val end = text.getSpanEnd(span)
             val link = PreviewLink.parse(text.substring(start, end)) ?: continue
             val height = if (link.emote) emoteSize else gifSize
-            val preview = PreviewSpan(view, link, height.coerceIn(1, 512), library, animate)
+            val preview = PreviewSpan(view, store, link, height.coerceIn(1, 512), library, animate)
             // Preserve the URLSpan and all original offsets, including adjacent Twitch emotes.
             text.setSpan(preview, start, end, SPAN_EXCLUSIVE_EXCLUSIVE)
             spans.add(preview)
@@ -172,6 +183,7 @@ internal class PreviewRow(private val view: TextView) :
 // Keep fixed line metrics, even on failure. Only repaint the view when a frame arrives.
 private class PreviewSpan(
     private val view: TextView,
+    private val store: PreviewDownloads,
     private val link: PreviewLink,
     private val height: Int,
     private val library: String?,
@@ -180,6 +192,12 @@ private class PreviewSpan(
     private var width = height
     private var image: Drawable? = null
     private var loading = false
+    private var poster: Drawable? = null
+    private var progressLabel: String? = null
+    val ready get() = image != null
+    val hasPoster get() = poster != null
+    val running get() = (image as? Animatable)?.isRunning == true
+    val busy get() = loading
     private var job: Job? = null
     private var target: CustomTarget<Drawable>? = null
 
@@ -198,15 +216,16 @@ private class PreviewSpan(
     }
 
     override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
-        val drawable = image
+        val drawable = image ?: poster
         if (drawable == null) {
             val url = text.subSequence(start, end).toString()
             val label = if (loading && url.substringBefore('?').substringBefore('#').endsWith(".gif", ignoreCase = true)) {
-                "GIF…"
+                progressLabel ?: "GIF…"
             } else {
-                TextUtils.ellipsize(url, TextPaint(paint), width.toFloat(), TextUtils.TruncateAt.MIDDLE)
+                url
             }
-            canvas.drawText(label.toString(), x, y.toFloat(), paint)
+            val fitted = TextUtils.ellipsize(label, TextPaint(paint), width.toFloat(), TextUtils.TruncateAt.MIDDLE)
+            canvas.drawText(fitted.toString(), x, y.toFloat(), paint)
             return
         }
         val scale = minOf(width.toFloat() / drawable.intrinsicWidth, height.toFloat() / drawable.intrinsicHeight)
@@ -223,41 +242,101 @@ private class PreviewSpan(
         job = view.findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
             loading = true
             view.invalidate()
-            withTimeoutOrNull(95_000L) {
-                for (source in link.sources) {
-                    val drawable = try {
-                        val data = downloads.get(source) ?: continue
-                        decoders.withPermit {
-                            when (data) {
-                                is PreviewData.Small -> {
-                                    val type = withContext(Dispatchers.Default) { previewFormat(data.bytes) }
-                                    type?.let { decode(data, it) }
+            try {
+                withTimeoutOrNull(95_000L) {
+                    for (source in link.sources) {
+                        val drawable = try {
+                            val data = download(source) ?: continue
+                            decoders.withPermit {
+                                when (data) {
+                                    is PreviewData.Small -> {
+                                        val type = withContext(Dispatchers.Default) { previewFormat(data.bytes) }
+                                        type?.let { decode(data, it) }
+                                    }
+                                    is PreviewData.Mapped -> decodeMapped(data.buffer)
                                 }
-                                is PreviewData.Mapped -> decodeMapped(data.buffer)
-                            }
-                        } ?: run {
+                            } ?: run {
+                                store.discard(source, data)
+                                Diagnostics.record(Diagnostics.Event.PREVIEW_DECODE_ERROR)
+                                null
+                            } ?: continue
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
                             Diagnostics.record(Diagnostics.Event.PREVIEW_DECODE_ERROR)
-                            null
-                        } ?: continue
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        Diagnostics.record(Diagnostics.Event.PREVIEW_DECODE_ERROR)
-                        continue
+                            continue
+                        }
+                        ensureActive()
+                        if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) continue
+                        Diagnostics.record(Diagnostics.Event.PREVIEW_SHOWN)
+                        image = drawable
+                        drawable.callback = this@PreviewSpan
+                        if (drawable is Animatable) {
+                            if (animate) drawable.start() else drawable.stop()
+                        }
+                        break
                     }
-                    ensureActive()
-                    if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) continue
-                    Diagnostics.record(Diagnostics.Event.PREVIEW_SHOWN)
-                    image = drawable
-                    drawable.callback = this@PreviewSpan
-                    if (drawable is Animatable) {
-                        if (animate) drawable.start() else drawable.stop()
-                    }
-                    break
+                }
+            } finally {
+                if (isActive) {
+                    poster = null
+                    progressLabel = null
+                    loading = false
+                    view.invalidate()
                 }
             }
-            loading = false
-            view.invalidate()
+        }
+    }
+
+    private suspend fun download(source: String): PreviewData? = coroutineScope {
+        var monitor: Job? = null
+        try {
+            store.get(source) { transfer ->
+                monitor = launch {
+                    // Short transfers and cache hits should never need a second decode.
+                    delay(300)
+                    while (isActive) {
+                        val frame = transfer.firstFrame
+                        if (frame != null) {
+                            if (Build.VERSION.SDK_INT >= 28) showFirstFrame(frame)
+                            break
+                        }
+                        val bytes = transfer.received
+                        val total = transfer.total
+                        val next = when {
+                            bytes <= 0 -> null
+                            total > 0 -> "GIF ${(bytes * 100 / total).coerceAtMost(99)}%"
+                            else -> "GIF ${bytes / 1024} KiB"
+                        }
+                        if (progressLabel != next) {
+                            progressLabel = next
+                            view.invalidate()
+                        }
+                        delay(300)
+                    }
+                }
+            }
+        } finally {
+            monitor?.cancel()
+        }
+    }
+
+    @androidx.annotation.RequiresApi(28)
+    private suspend fun showFirstFrame(bytes: ByteArray) {
+        try {
+            val drawable = decoders.withPermit {
+                if (withContext(Dispatchers.Default) { previewFormat(bytes) } != "image/gif") return
+                decodePlatform(ByteBuffer.wrap(bytes), if (link.emote) height else height * 2, "image/gif")
+            }
+            if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
+                poster = drawable
+                Diagnostics.record(Diagnostics.Event.PREVIEW_FRAME, bytes.size.toLong())
+                view.invalidate()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A partial preview is optional. Continue receiving the full animation.
         }
     }
 
@@ -341,6 +420,8 @@ private class PreviewSpan(
     fun release() {
         job?.cancel()
         job = null
+        poster = null
+        progressLabel = null
         loading = false
         (image as? Animatable)?.stop()
         image?.let {
