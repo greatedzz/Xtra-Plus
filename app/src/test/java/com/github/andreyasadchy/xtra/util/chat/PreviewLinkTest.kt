@@ -14,6 +14,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.ResponseBody.Companion.asResponseBody
 import okio.source
 import okio.buffer
+import java.io.File
 import java.io.InputStream
 import org.junit.Assert.*
 import org.junit.Test
@@ -136,12 +137,12 @@ class PreviewLinkTest {
     }.source().buffer().asResponseBody(contentLength = declared)
 
     @Test fun acceptLargeFilesUpToFiftyMiB() = runBlocking {
-        assertEquals(50L * 1024 * 1024, MAX_PREVIEW_BYTES)
-        val (store, count) = downloads { _, response -> response.body(body(MAX_PREVIEW_BYTES)) }
+        assertEquals(50L * 1024 * 1024, DEFAULT_PREVIEW_BYTES)
+        val (store, count) = downloads { _, response -> response.body(body(DEFAULT_PREVIEW_BYTES)) }
         val mapped = store.get(url) as PreviewData.Mapped
         assertTrue(mapped.buffer.isReadOnly)
         assertTrue(mapped.buffer.isDirect)
-        assertEquals(MAX_PREVIEW_BYTES.toInt(), mapped.buffer.remaining())
+        assertEquals(DEFAULT_PREVIEW_BYTES.toInt(), mapped.buffer.remaining())
         assertEquals(42, mapped.buffer.get(mapped.buffer.limit() - 1).toInt())
         assertSame(mapped, store.get(url))
         assertEquals(1, count.get())
@@ -151,12 +152,54 @@ class PreviewLinkTest {
         body(10, 20).use { assertNull(readPreview(it)) }
         body(MEMORY_THRESHOLD, -1).use { assertTrue(readPreview(it) is PreviewData.Small) }
         body(MEMORY_THRESHOLD + 1, -1).use { assertTrue(readPreview(it) is PreviewData.Mapped) }
-        body(MAX_PREVIEW_BYTES + 1, -1).use { assertNull(readPreview(it)) }
+        body(DEFAULT_PREVIEW_BYTES + 1, -1).use { assertNull(readPreview(it)) }
+    }
+
+    @Test fun unlimitedModeIsOptInAndRecheckedOnCacheHit() = runBlocking {
+        var enabled = false
+        val calls = AtomicInteger()
+        val client = previewClient().addInterceptor {
+            calls.incrementAndGet()
+            Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body(body(DEFAULT_PREVIEW_BYTES + 1)).build()
+        }.build()
+        val store = PreviewDownloads(client) { enabled }
+        assertNull(store.get(url))
+        enabled = true
+        val large = store.get(url) as PreviewData.Mapped
+        assertEquals(DEFAULT_PREVIEW_BYTES + 1, large.buffer.capacity().toLong())
+        assertSame(large, store.get(url))
+        enabled = false
+        assertNull(store.get(url))
+        assertEquals(2, calls.get())
+    }
+
+    @Test fun unlimitedModeHandlesChunkedFilesAndCanBeSwitchedOff() {
+        body(DEFAULT_PREVIEW_BYTES + 1, -1).use {
+            assertTrue(readPreview(it, unlimited = { true }) is PreviewData.Mapped)
+        }
+        var checks = 0
+        body(DEFAULT_PREVIEW_BYTES + 65536).use {
+            assertNull(readPreview(it, unlimited = { ++checks == 1 }))
+        }
+        assertEquals(2, checks)
+    }
+
+    @Test fun unlimitedModeStillProtectsStorage() {
+        val lowSpace = object : File(System.getProperty("java.io.tmpdir")) {
+            override fun getUsableSpace() = 128L * 1024 * 1024
+        }
+        for (length in listOf(-1L, DEFAULT_PREVIEW_BYTES + 1)) {
+            body(DEFAULT_PREVIEW_BYTES + 1, length).use {
+                assertNull(readPreview(it, lowSpace) { true })
+            }
+        }
+        body(Int.MAX_VALUE + 1L).use { assertNull(readPreview(it) { true }) }
     }
 
     @Test fun rejectOversizeAndErrors() = runBlocking {
         assertNull(downloads { _, response -> response.code(404) }.first.get(url))
-        assertNull(downloads { _, response -> response.body(body(MAX_PREVIEW_BYTES + 1)) }.first.get(url))
-        assertNull(downloads { _, response -> response.body(body(MEMORY_THRESHOLD + 1, MAX_PREVIEW_BYTES)) }.first.get(url))
+        assertNull(downloads { _, response -> response.body(body(DEFAULT_PREVIEW_BYTES + 1)) }.first.get(url))
+        assertNull(downloads { _, response -> response.body(body(MEMORY_THRESHOLD + 1, DEFAULT_PREVIEW_BYTES)) }.first.get(url))
     }
 }

@@ -30,8 +30,11 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
-internal const val MAX_PREVIEW_BYTES = 50L * 1024 * 1024
+internal const val DEFAULT_PREVIEW_BYTES = 50L * 1024 * 1024
 internal const val MEMORY_THRESHOLD = 5L * 1024 * 1024
+
+private const val DISK_RESERVE = 128L * 1024 * 1024
+private const val SPACE_CHECK_INTERVAL = 1024L * 1024
 
 private val nextPreviewId = AtomicLong()
 
@@ -44,9 +47,14 @@ internal sealed interface PreviewData {
 }
 
 // The declared length may be missing, compressed or wrong. Always bound the actual stream.
-internal fun readPreview(body: ResponseBody, cacheDir: File? = null): PreviewData? {
+@JvmOverloads
+internal fun readPreview(
+    body: ResponseBody,
+    cacheDir: File? = null,
+    unlimited: () -> Boolean = { false }
+): PreviewData? {
     val length = body.contentLength()
-    if (length > MAX_PREVIEW_BYTES) return null
+    if (length > DEFAULT_PREVIEW_BYTES && !unlimited()) return null
     val source = body.source()
     if (length <= MEMORY_THRESHOLD && !source.request(MEMORY_THRESHOLD + 1)) {
         val bytes = source.readByteArray()
@@ -55,17 +63,26 @@ internal fun readPreview(body: ResponseBody, cacheDir: File? = null): PreviewDat
     }
     // Android's private temp directory. Unlink immediately so cancellation and process
     // death leave no file behind. A read-only mapping keeps encoded frames off the heap.
+    // A single mapped ByteBuffer is indexed by Int. Fail cleanly if the platform
+    // cannot address this resource, independent of the user's download preference.
+    if (length > Int.MAX_VALUE) return null
+    if (cacheDir != null && length > cacheDir.usableSpace - DISK_RESERVE) return null
     val file = File.createTempFile("xtra-preview-", ".tmp", cacheDir)
     try {
         RandomAccessFile(file, "rw").use { output ->
             if (!file.delete()) throw IOException("Cannot unlink preview")
             val chunk = ByteArray(64 * 1024)
             var total = 0L
+            var checkSpaceAt = 0L
             while (true) {
                 val n = source.read(chunk)
                 if (n == -1) break
                 total += n
-                if (total > MAX_PREVIEW_BYTES) return null
+                if (total > Int.MAX_VALUE || (total > DEFAULT_PREVIEW_BYTES && !unlimited())) return null
+                if (cacheDir != null && total >= checkSpaceAt) {
+                    if (cacheDir.usableSpace < DISK_RESERVE + SPACE_CHECK_INTERVAL) return null
+                    checkSpaceAt = total + SPACE_CHECK_INTERVAL
+                }
                 output.write(chunk, 0, n)
             }
             if (length >= 0 && length != total) return null
@@ -105,7 +122,11 @@ internal fun previewClient() = OkHttpClient.Builder()
     .readTimeout(12, TimeUnit.SECONDS)
     .callTimeout(90, TimeUnit.SECONDS)
 
-internal class PreviewDownloads(private val client: OkHttpClient, private val cacheDir: File? = null) {
+internal class PreviewDownloads(
+    private val client: OkHttpClient,
+    private val cacheDir: File? = null,
+    private val unlimited: () -> Boolean = { false }
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private class Pending(val task: Deferred<PreviewData?>, var readers: Int = 0)
     private val pending = mutableMapOf<String, Pending>()
@@ -118,7 +139,12 @@ internal class PreviewDownloads(private val client: OkHttpClient, private val ca
     suspend fun get(source: String): PreviewData? {
         val url = PreviewLink.parse(source)?.sources?.singleOrNull() ?: return null
         val request = synchronized(this) {
-            (cache[url] ?: mapped[url])?.let { return it }
+            cache[url]?.let { return it }
+            mapped[url]?.let {
+                if (it.buffer.capacity() <= DEFAULT_PREVIEW_BYTES || unlimited()) return it
+                mapped.remove(url)
+                return null
+            }
             pending.getOrPut(url) {
                 Pending(scope.async {
                     // Ignore rows that scroll offscreen before a network transfer is useful.
@@ -131,6 +157,7 @@ internal class PreviewDownloads(private val client: OkHttpClient, private val ca
             val result = request.task.await() ?: return null
             synchronized(this) {
                 if (result is PreviewData.Mapped) {
+                    if (result.buffer.capacity() > DEFAULT_PREVIEW_BYTES && !unlimited()) return null
                     mapped[url] = result
                     if (mapped.size > 2) mapped.remove(mapped.keys.first())
                 } else if (result is PreviewData.Small && url !in cache) {
@@ -184,7 +211,7 @@ internal class PreviewDownloads(private val client: OkHttpClient, private val ca
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
                             it.code != 200 -> null
-                            else -> readPreview(body, cacheDir)?.let { data -> Result(data = data) }
+                            else -> readPreview(body, cacheDir, unlimited)?.let { data -> Result(data = data) }
                         }
                     }
                 } catch (_: IOException) {

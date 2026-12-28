@@ -456,6 +456,8 @@
     <string name="update_settings">Update settings</string>
     <string name="playback_settings">Playback</string>
     <string name="chat_settings">Chat</string>
+    <string name="chat_unlimited_previews">Unlimited chat preview size</string>
+    <string name="chat_unlimited_previews_warning">Removes the 50 MB limit per file. A fast connection is recommended. Large files use more data and may cause your phone to heat up and drain the battery faster.</string>
     <string name="ui_settings">UI</string>
     <string name="debug_settings">Debug</string>
     <string name="download_threads">Download threads</string>

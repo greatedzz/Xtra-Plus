@@ -44,6 +44,14 @@
         app:singleLineTitle="false" />
 
     <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="chat_unlimited_previews"
+        android:title="@string/chat_unlimited_previews"
+        android:summary="@string/chat_unlimited_previews_warning"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="player_picture_in_picture"
         android:title="@string/picture_in_picture"

@@ -436,6 +436,8 @@
     <string name="update_settings">Настройки обновления</string>
     <string name="playback_settings">Воспроизведение</string>
     <string name="chat_settings">Чат</string>
+    <string name="chat_unlimited_previews">Превью без ограничения размера</string>
+    <string name="chat_unlimited_previews_warning">Снимает лимит 50 МБ на файл в чате. Нужен быстрый интернет. Крупные файлы расходуют больше трафика. Телефон может нагреваться и быстрее разряжаться.</string>
     <string name="ui_settings">Интерфейс</string>
     <string name="debug_settings">Отладка</string>
     <string name="download_threads">Потоки загрузок</string>

@@ -29,6 +29,8 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.github.andreyasadchy.xtra.XtraApp
+import com.github.andreyasadchy.xtra.util.C
+import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,7 +47,13 @@ import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
 private val decoders = Semaphore(3)
-private val downloads by lazy { PreviewDownloads(previewClient().build(), XtraApp.INSTANCE.cacheDir) }
+private val downloads by lazy {
+    val app = XtraApp.INSTANCE
+    val prefs = app.prefs()
+    PreviewDownloads(previewClient().build(), app.cacheDir) {
+        prefs.getBoolean(C.CHAT_UNLIMITED_PREVIEWS, false)
+    }
+}
 
 // Only encoded bytes from the restricted downloader reach Coil/Glide, never a chat URL.
 internal fun previewFormat(bytes: ByteArray): String? {
