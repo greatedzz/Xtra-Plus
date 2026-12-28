@@ -1,14 +1,23 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import okhttp3.Call
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okhttp3.ResponseBody.Companion.asResponseBody
+import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class PreviewLinkTest {
@@ -90,8 +99,33 @@ class PreviewLinkTest {
         assertEquals(2, count.get())
     }
 
+    @Test fun cancelOnlyWhenLastRowLeaves() = runBlocking {
+        val started = CompletableDeferred<Call>()
+        val finish = CountDownLatch(1)
+        val store = PreviewDownloads(previewClient().addInterceptor {
+            started.complete(it.call())
+            finish.await(5, TimeUnit.SECONDS)
+            Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("test").body("image".toResponseBody()).build()
+        }.build())
+        try {
+            val first = async(start = CoroutineStart.UNDISPATCHED) { store.get(url) }
+            val second = async(start = CoroutineStart.UNDISPATCHED) { store.get(url) }
+            val call = withTimeout(4000) { started.await() }
+            first.cancelAndJoin()
+            assertFalse(call.isCanceled())
+            second.cancelAndJoin()
+            assertTrue(call.isCanceled())
+        } finally {
+            finish.countDown()
+        }
+    }
+
     @Test fun rejectOversizeAndErrors() = runBlocking {
         assertNull(downloads { _, response -> response.code(404) }.first.get(url))
+        assertNull(downloads { _, response ->
+            response.body(Buffer().write(ByteArray(MAX_PREVIEW_BYTES.toInt() + 1)).asResponseBody())
+        }.first.get(url))
         assertNull(downloads { _, response ->
             response.body(ByteArray(MAX_PREVIEW_BYTES.toInt() + 1).toResponseBody())
         }.first.get(url))

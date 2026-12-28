@@ -170,11 +170,19 @@ private class PreviewSpan(
     private suspend fun decode(bytes: ByteArray, type: String): Drawable? {
         val context = view.context.applicationContext
         val maxWidth = if (link.emote) height else height * 2
-        if (library == "0" || (library == "1" && type != "image/webp")) {
-            val request = ImageRequest.Builder(context).data(bytes).size(maxWidth, height)
-                .memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED).build()
-            return (context.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(view.resources)
+        val preferCoil = library == "0" || (library == "1" && type != "image/webp")
+        if (!preferCoil) {
+            val result = decodeGlide(bytes, maxWidth)
+            // A missing native WebP decoder should not prevent platform decoding.
+            if (result != null || type != "image/webp") return result
         }
+        val request = ImageRequest.Builder(context).data(bytes).size(maxWidth, height)
+            .memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED).build()
+        return (context.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(view.resources)
+    }
+
+    private suspend fun decodeGlide(bytes: ByteArray, maxWidth: Int): Drawable? {
+        val context = view.context.applicationContext
         return suspendCancellableCoroutine { continuation ->
             val manager = Glide.with(context)
             target?.let { manager.clear(it) }
@@ -197,7 +205,10 @@ private class PreviewSpan(
         job?.cancel()
         job = null
         (image as? Animatable)?.stop()
-        image?.callback = null
+        image?.let {
+            it.callback = null
+            view.handler?.removeCallbacksAndMessages(it)
+        }
         image = null
         target?.let { Glide.with(view.context.applicationContext).clear(it) }
         target = null
