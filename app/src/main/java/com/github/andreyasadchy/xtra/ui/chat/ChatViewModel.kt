@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.ui.chat
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import android.content.ContentResolver
 import android.content.Context
 import android.util.Base64
@@ -1084,6 +1085,7 @@ class ChatViewModel(
     }
 
     suspend fun onMessage(message: ChatMessage) {
+        Diagnostics.record(Diagnostics.Event.CHAT_MESSAGE)
         synchronized(chatMessages) {
             chatMessages.add(message)
             val removeCount = if (chatMessages.size > messageLimit) {
@@ -1309,6 +1311,7 @@ class ChatViewModel(
         private val channelId: String?,
     ) : ChatReadWebSocket.Listener {
         override suspend fun onConnect() {
+            Diagnostics.record(Diagnostics.Event.IRC, 1)
             onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.chat_join).format(channelLogin)))
         }
 
@@ -1371,6 +1374,7 @@ class ChatViewModel(
         }
 
         override suspend fun onDisconnect(message: String, fullMsg: String?) {
+            Diagnostics.record(Diagnostics.Event.IRC, 0)
             onMessage(ChatMessage(
                 systemMsg = ContextCompat.getString(applicationContext, R.string.chat_disconnect).format(channelLogin, message),
                 fullMsg = fullMsg
@@ -1383,6 +1387,7 @@ class ChatViewModel(
         private val showWebSocketDebugInfo: Boolean,
     ) : ChatReadWebSocket.Listener {
         override suspend fun onConnect() {
+            Diagnostics.record(Diagnostics.Event.WRITE_SOCKET, 1)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_connected).format("Chat write socket")))
             }
@@ -1403,6 +1408,7 @@ class ChatViewModel(
         }
 
         override suspend fun onDisconnect(message: String, fullMsg: String?) {
+            Diagnostics.record(Diagnostics.Event.WRITE_SOCKET, 0)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(
                     systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_disconnected).format("Chat write socket", message),
@@ -1424,6 +1430,7 @@ class ChatViewModel(
         private val channelId: String?,
     ) : EventSubWebSocket.Listener {
         override suspend fun onConnect() {
+            Diagnostics.record(Diagnostics.Event.EVENT_SUB, 1)
             onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.chat_join).format(channelLogin)))
         }
 
@@ -1472,6 +1479,7 @@ class ChatViewModel(
         }
 
         override suspend fun onDisconnect(message: String, fullMsg: String?) {
+            Diagnostics.record(Diagnostics.Event.EVENT_SUB, 0)
             onMessage(ChatMessage(
                 systemMsg = ContextCompat.getString(applicationContext, R.string.chat_disconnect).format(channelLogin, message),
                 fullMsg = fullMsg
@@ -1495,6 +1503,7 @@ class ChatViewModel(
         private val showWebSocketDebugInfo: Boolean,
     ) : HermesWebSocket.Listener {
         override suspend fun onConnect() {
+            Diagnostics.record(Diagnostics.Event.PUBSUB, 1)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_connected).format("PubSub")))
             }
@@ -1686,6 +1695,7 @@ class ChatViewModel(
         }
 
         override suspend fun onDisconnect(message: String, fullMsg: String?) {
+            Diagnostics.record(Diagnostics.Event.PUBSUB, 0)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(
                     systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_disconnected).format("PubSub", message),
@@ -1708,6 +1718,7 @@ class ChatViewModel(
         private val showWebSocketDebugInfo: Boolean,
     ) : STVEventApiWebSocket.Listener {
         override suspend fun onConnect() {
+            Diagnostics.record(Diagnostics.Event.STV_SOCKET, 1)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_connected).format("7TV Event API")))
             }
@@ -1866,6 +1877,7 @@ class ChatViewModel(
         }
 
         override suspend fun onDisconnect(message: String, fullMsg: String?) {
+            Diagnostics.record(Diagnostics.Event.STV_SOCKET, 0)
             if (showWebSocketDebugInfo) {
                 onMessage(ChatMessage(
                     systemMsg = ContextCompat.getString(applicationContext, R.string.websocket_disconnected).format("7TV Event API", message),

@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.ui.player
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.NotificationChannel
@@ -395,6 +396,7 @@ class ExoPlayerService : BasePlaybackService() {
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
+                    Diagnostics.record(Diagnostics.Event.PLAYER_ERROR, error.errorCode.toLong())
                     updatePlaybackState()
                     when (type) {
                         STREAM -> {
@@ -565,6 +567,7 @@ class ExoPlayerService : BasePlaybackService() {
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    Diagnostics.record(Diagnostics.Event.PLAYER_STATE, playbackState.toLong())
                     updatePlaybackState()
                     updateNotification()
                 }

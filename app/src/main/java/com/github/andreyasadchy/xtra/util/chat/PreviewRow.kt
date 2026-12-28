@@ -1,5 +1,7 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
+import com.github.andreyasadchy.xtra.util.EmoteProxy
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
@@ -52,7 +54,7 @@ private val decoders = Semaphore(3)
 private val downloads by lazy {
     val app = XtraApp.INSTANCE
     val prefs = app.prefs()
-    PreviewDownloads(previewClient().build(), app.cacheDir) {
+    PreviewDownloads(EmoteProxy.factory(previewClient().build()), app.cacheDir) {
         prefs.getBoolean(C.CHAT_UNLIMITED_PREVIEWS, false)
     }
 }
@@ -233,14 +235,19 @@ private class PreviewSpan(
                                 }
                                 is PreviewData.Mapped -> decodeMapped(data.buffer)
                             }
+                        } ?: run {
+                            Diagnostics.record(Diagnostics.Event.PREVIEW_DECODE_ERROR)
+                            null
                         } ?: continue
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
+                        Diagnostics.record(Diagnostics.Event.PREVIEW_DECODE_ERROR)
                         continue
                     }
                     ensureActive()
                     if (drawable.intrinsicWidth <= 0 || drawable.intrinsicHeight <= 0) continue
+                    Diagnostics.record(Diagnostics.Event.PREVIEW_SHOWN)
                     image = drawable
                     drawable.callback = this@PreviewSpan
                     if (drawable is Animatable) {
@@ -260,24 +267,42 @@ private class PreviewSpan(
         // Platform decoding accepts a direct buffer. Some library fetchers otherwise
         // copy the whole file, and Glide hashes the ByteBuffer on the UI thread.
         if (Build.VERSION.SDK_INT < 28) return decodeGlide(buffer.duplicate(), maxWidth)
-        return withContext(Dispatchers.IO) {
-            val source = ImageDecoder.createSource(buffer.duplicate())
+        return decodePlatform(buffer.duplicate(), maxWidth, type)
+    }
+
+    @androidx.annotation.RequiresApi(28)
+    private suspend fun decodePlatform(buffer: ByteBuffer, maxWidth: Int, type: String): Drawable =
+        withContext(Dispatchers.IO) {
+            val source = ImageDecoder.createSource(buffer)
             ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
                 require(info.mimeType == type)
                 val size = info.size
                 val scale = minOf(1f, maxWidth.toFloat() / size.width, height.toFloat() / size.height)
-                decoder.setTargetSize(
-                    (size.width * scale).roundToInt().coerceAtLeast(1),
-                    (size.height * scale).roundToInt().coerceAtLeast(1)
-                )
+                if (type == "image/gif") {
+                    // An even stride repeatedly picks the same colour from an ordered
+                    // dither pattern. Use an odd stride, then fit the drawable in draw().
+                    val sample = (1f / scale).toInt().coerceAtLeast(1)
+                    decoder.setTargetSampleSize(if (sample % 2 == 0) sample - 1 else sample)
+                } else {
+                    decoder.setTargetSize(
+                        (size.width * scale).roundToInt().coerceAtLeast(1),
+                        (size.height * scale).roundToInt().coerceAtLeast(1)
+                    )
+                }
             }
         }
-    }
 
     private suspend fun decode(data: PreviewData.Small, type: String): Drawable? {
         val still = type == "image/jpeg" || type == "image/png"
         val context = view.context.applicationContext
         val maxWidth = if (link.emote) height else height * 2
+        if (type == "image/gif" && Build.VERSION.SDK_INT >= 28) {
+            try {
+                return decodePlatform(ByteBuffer.wrap(data.bytes), maxWidth, type)
+            } catch (_: java.io.IOException) {
+                // Some GIF encoders require the library decoder.
+            }
+        }
         val preferCoil = library == "0" || (library == "1" && type != "image/webp")
         if (!preferCoil) {
             val result = decodeGlide(data.bytes, maxWidth, still)

@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -131,7 +132,7 @@ internal fun previewClient() = OkHttpClient.Builder()
     .callTimeout(90, TimeUnit.SECONDS)
 
 internal class PreviewDownloads(
-    private val client: OkHttpClient,
+    private val client: Call.Factory,
     private val cacheDir: File? = null,
     private val unlimited: () -> Boolean = { false }
 ) {
@@ -145,9 +146,12 @@ internal class PreviewDownloads(
     private var cacheBytes = 0
 
     suspend fun get(source: String): PreviewData? {
-        val url = PreviewLink.parse(source)?.sources?.singleOrNull() ?: return null
+        val url = PreviewLink.direct(source) ?: return null
         val request = synchronized(this) {
-            cache[url]?.let { return it }
+            cache[url]?.let {
+                Diagnostics.record(Diagnostics.Event.PREVIEW_CACHE)
+                return it
+            }
             mapped[url]?.let {
                 if (it.buffer.capacity() <= DEFAULT_PREVIEW_BYTES || unlimited()) return it
                 mapped.remove(url)
@@ -181,6 +185,7 @@ internal class PreviewDownloads(
             synchronized(this) {
                 if (--request.readers == 0) {
                     pending.remove(url)
+                    if (request.task.isActive) Diagnostics.record(Diagnostics.Event.PREVIEW_CANCEL)
                     request.task.cancel()
                 }
             }
@@ -199,7 +204,7 @@ internal class PreviewDownloads(
             } catch (_: URISyntaxException) {
                 return null
             }
-            url = PreviewLink.parse(next)?.sources?.singleOrNull() ?: return null
+            url = PreviewLink.direct(next) ?: return null
         }
         return null
     }
@@ -210,11 +215,15 @@ internal class PreviewDownloads(
         val call = client.newCall(Request.Builder().url(url).build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
-            override fun onFailure(call: Call, e: IOException) = continuation.resume(null)
+            override fun onFailure(call: Call, e: IOException) {
+                if (!call.isCanceled()) Diagnostics.record(Diagnostics.Event.PREVIEW_ERROR)
+                continuation.resume(null)
+            }
 
             override fun onResponse(call: Call, response: Response) {
                 val result = try {
                     response.use {
+                        Diagnostics.record(Diagnostics.Event.PREVIEW_HTTP, it.code.toLong())
                         val body = it.body
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
@@ -224,6 +233,13 @@ internal class PreviewDownloads(
                     }
                 } catch (_: IOException) {
                     null
+                }
+                if (!call.isCanceled()) {
+                    when (val data = result?.data) {
+                        is PreviewData.Small -> Diagnostics.record(Diagnostics.Event.PREVIEW_BYTES, data.bytes.size.toLong())
+                        is PreviewData.Mapped -> Diagnostics.record(Diagnostics.Event.PREVIEW_BYTES, data.buffer.capacity().toLong())
+                        null -> if (result == null) Diagnostics.record(Diagnostics.Event.PREVIEW_REJECTED)
+                    }
                 }
                 continuation.resume(result)
             }

@@ -679,7 +679,7 @@ object ChatAdapterUtils {
                     builderIndex += 2
                     continue
                 }
-                if (Patterns.WEB_URL.matcher(value).matches() || PreviewLink.parse(value) != null) {
+                if (PreviewLink.parse(value) != null || Patterns.WEB_URL.matcher(value).matches()) {
                     val url = if (value.startsWith("http", ignoreCase = true)) value else "https://$value"
                     builder.setSpan(URLSpan(url), builderIndex, builderIndex + value.length, SPAN_EXCLUSIVE_EXCLUSIVE)
                     previousImage = null

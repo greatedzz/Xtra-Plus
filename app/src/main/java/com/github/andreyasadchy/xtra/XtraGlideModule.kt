@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra
 
+import com.github.andreyasadchy.xtra.util.EmoteProxy
 import android.content.Context
 import com.bumptech.glide.Glide
 import com.bumptech.glide.Registry
@@ -16,7 +17,7 @@ class XtraGlideModule : AppGlideModule() {
 
     override fun registerComponents(context: Context, glide: Glide, registry: Registry) {
         val xtraModule = (context as XtraApp).xtraModule
-        registry.replace(GlideUrl::class.java, InputStream::class.java, OkHttpUrlLoader.Factory(xtraModule.okHttpClient.value))
+        registry.replace(GlideUrl::class.java, InputStream::class.java, OkHttpUrlLoader.Factory(EmoteProxy.factory(xtraModule.okHttpClient.value)))
         super.registerComponents(context, glide, registry)
     }
 }

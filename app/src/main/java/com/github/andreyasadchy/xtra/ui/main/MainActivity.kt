@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.ui.main
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import android.app.ActivityOptions
 import android.app.PictureInPictureParams
 import android.app.admin.DevicePolicyManager
@@ -153,6 +154,14 @@ class MainActivity : AppCompatActivity() {
         applyTheme()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        if (!prefs.getBoolean("plus_device_notice_seen", false)) {
+            getAlertDialogBuilder()
+                .setTitle(R.string.plus_device_title)
+                .setMessage(R.string.plus_device_warning)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    prefs.edit { putBoolean("plus_device_notice_seen", true) }
+                }.show()
+        }
         setNavBarColor(resources.configuration.orientation == Configuration.ORIENTATION_PORTRAIT)
         val ignoreCutouts = prefs.getBoolean(C.UI_DRAW_BEHIND_CUTOUTS, false)
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
@@ -624,6 +633,16 @@ class MainActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         setNavBarColor(newConfig.orientation == Configuration.ORIENTATION_PORTRAIT)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Diagnostics.record(Diagnostics.Event.FOREGROUND)
+    }
+
+    override fun onStop() {
+        Diagnostics.record(Diagnostics.Event.BACKGROUND)
+        super.onStop()
     }
 
     override fun onResume() {

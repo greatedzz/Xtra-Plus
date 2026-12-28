@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.ui.view
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup
@@ -23,7 +24,6 @@ import com.github.andreyasadchy.xtra.model.chat.Chatter
 import com.github.andreyasadchy.xtra.model.chat.Emote
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
-import java.util.regex.Pattern
 
 class AutoCompleteAdapter<T>(
     context: Context,
@@ -32,7 +32,7 @@ class AutoCompleteAdapter<T>(
     private val originalValues: MutableList<T?>
 ): ArrayAdapter<T?>(context, resource, textViewResourceId) {
 
-    private var objects = originalValues
+    private var objects: List<T?> = emptyList()
     private val imageLibrary = context.prefs().getString(C.CHAT_IMAGE_LIBRARY, "0")
     private val emoteQuality = context.prefs().getString(C.CHAT_IMAGE_QUALITY, "4") ?: "4"
 
@@ -96,15 +96,14 @@ class AutoCompleteAdapter<T>(
             return if (constraint.isNullOrBlank()) {
                 FilterResults()
             } else {
-                val list = synchronized(originalValues) {
-                    originalValues
+                val input = constraint.toString()
+                val list = synchronized(originalValues) { originalValues.toList() }
+                val results = when (input.first()) {
+                    ':', '@' -> list.filter { matchesToken(input, it.toString()) }
+                    else -> if (input.length < 2 || !input.first().isLetterOrDigit()) emptyList()
+                    else list.filter { it is Emote && it.name?.startsWith(input, ignoreCase = true) == true }
                 }
-                val regex = constraint.map {
-                    "${Pattern.quote(it.lowercase())}\\S*?"
-                }.joinToString("").toRegex()
-                val results = list.filter {
-                    regex.matches(it.toString().lowercase())
-                }
+                Diagnostics.record(Diagnostics.Event.EMOTE_MATCHES, results.size.toLong())
                 FilterResults().apply {
                     values = results
                     count = results.size
@@ -114,13 +113,26 @@ class AutoCompleteAdapter<T>(
 
         @Suppress("UNCHECKED_CAST")
         override fun publishResults(constraint: CharSequence?, results: FilterResults?) {
-            objects = (results?.values as? MutableList<T?>) ?: mutableListOf()
+            objects = (results?.values as? List<T?>) ?: emptyList()
             if (results != null && results.count > 0) {
                 notifyDataSetChanged()
             } else {
                 notifyDataSetInvalidated()
             }
         }
+    }
+
+    // Retain the original ordered-letter search for explicit :emotes and @mentions,
+    // without compiling a regular expression from each keystroke or pasted URL.
+    private fun matchesToken(query: String, token: String): Boolean {
+        if (token.firstOrNull() != query.first()) return false
+        var index = 1
+        for (i in 1 until query.length) {
+            index = token.indexOf(query[i], index, ignoreCase = true)
+            if (index < 0) return false
+            index++
+        }
+        return true
     }
 
     override fun getCount(): Int = objects.size

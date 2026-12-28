@@ -1,5 +1,9 @@
 package com.github.andreyasadchy.xtra
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
+import com.github.andreyasadchy.xtra.util.EmoteProxy
+import com.github.andreyasadchy.xtra.util.EmoteProfiles
+import coil3.network.okhttp.asNetworkClient
 import android.annotation.SuppressLint
 import android.app.Application
 import android.os.Build
@@ -38,6 +42,8 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         INSTANCE = this
+        Diagnostics.configure(prefs().getBoolean(Diagnostics.KEY, false))
+        EmoteProxy.select(EmoteProfiles(this).selected)
         xtraModule = XtraModule(this)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
             val conscrypt = Conscrypt.newProvider()
@@ -59,6 +65,9 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                             networkClient = {
                                 object : NetworkClient {
                                     override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (NetworkResponse) -> T): T {
+                                        EmoteProxy.forUrl(request.url, xtraModule.okHttpClient.value)?.let {
+                                            return it.asNetworkClient().executeRequest(request, block)
+                                        }
                                         val requestBody = request.body?.let {
                                             val buffer = Buffer()
                                             it.writeTo(buffer)
@@ -114,6 +123,9 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                             networkClient = {
                                 object : NetworkClient {
                                     override suspend fun <T> executeRequest(request: NetworkRequest, block: suspend (NetworkResponse) -> T): T {
+                                        EmoteProxy.forUrl(request.url, xtraModule.okHttpClient.value)?.let {
+                                            return it.asNetworkClient().executeRequest(request, block)
+                                        }
                                         val requestBody = request.body?.let {
                                             val buffer = Buffer()
                                             it.writeTo(buffer)
@@ -166,7 +178,7 @@ class XtraApp : Application(), SingletonImageLoader.Factory {
                     }
                     else -> {
                         add(OkHttpNetworkFetcherFactory(
-                            callFactory = { xtraModule.okHttpClient.value },
+                            callFactory = { EmoteProxy.factory(xtraModule.okHttpClient.value) },
                             cacheStrategy = { CacheControlCacheStrategy() }
                         ))
                     }

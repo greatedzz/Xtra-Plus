@@ -11,8 +11,22 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean) {
             "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com"
         )
         private val media = Regex("""media[0-9]*\.(giphy|tenor)\.com""")
+        private val giphyFile = Regex("/media/(?:v1[.][A-Za-z0-9_=-]+/)?([A-Za-z0-9]{5,64})/giphy[.]gif")
         private val pages = setOf("7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io")
         private val path = Regex("/emotes?/([a-fA-F0-9]{24}|[a-zA-Z0-9]{26})/?")
+
+        fun giphyPaste(value: String): String? {
+            val short = parse(value)?.sources?.firstOrNull() ?: return null
+            return short.takeIf {
+                it.startsWith("https://media.giphy.com/media/") && it.endsWith("/giphy.gif")
+            }
+        }
+
+        // Only direct file URLs can be fetched. A 7TV page must resolve to its CDN first.
+        fun direct(value: String): String? {
+            val url = value.substringBefore('#')
+            return parse(value)?.sources?.firstOrNull { it == url }
+        }
 
         fun parse(value: String): PreviewLink? {
             if (value.length > 4096 || !value.startsWith("https://", ignoreCase = true)) return null
@@ -30,6 +44,12 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean) {
                 return PreviewLink((3 downTo 1).map { "https://cdn.7tv.app/emote/$normalized/${it}x.webp" }, true)
             }
             if (host !in hosts && !media.matches(host)) return null
+            if (host.endsWith(".giphy.com")) {
+                giphyFile.matchEntire(uri.rawPath)?.let {
+                    val short = "https://media.giphy.com/media/${it.groupValues[1]}/giphy.gif"
+                    return PreviewLink(listOf(short, value.substringBefore('#')).distinct(), false)
+                }
+            }
             val isEmote = when (host) {
                 "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com" -> uri.rawPath.startsWith("/emote/")
                 "static-cdn.jtvnw.net" -> uri.rawPath.startsWith("/emoticons/")

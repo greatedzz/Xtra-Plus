@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.repository
 
+import com.github.andreyasadchy.xtra.util.EmoteProxy
 import android.annotation.SuppressLint
 import android.content.Context
 import android.net.http.HttpEngine
@@ -903,8 +904,19 @@ class PlayerRepository(
         }
     }
 
+    private suspend fun loadProxiedEmotes(client: OkHttpClient, url: String): String {
+        val request = Request.Builder().url(url).header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME).build()
+        return client.newCall(request).executeAsync().use { response ->
+            if (!response.isSuccessful) throw java.io.IOException("Emote HTTP ${response.code}")
+            response.body.string()
+        }
+    }
+
     suspend fun loadGlobalSTVEmoteSetResponse(networkLibrary: String?): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/emote-sets/global"
+        EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
+            return@withContext loadProxiedEmotes(client, url)
+        }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -957,6 +969,9 @@ class PlayerRepository(
 
     suspend fun loadSTVEmoteSetResponse(networkLibrary: String?, setId: String): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/emote-sets/${setId}"
+        EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
+            return@withContext loadProxiedEmotes(client, url)
+        }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -1014,6 +1029,9 @@ class PlayerRepository(
 
     suspend fun loadSTVUserResponse(networkLibrary: String?, channelId: String): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/users/twitch/${channelId}"
+        EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
+            return@withContext loadProxiedEmotes(client, url)
+        }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -1222,6 +1240,9 @@ class PlayerRepository(
 
     suspend fun loadGlobalBTTVEmotesResponse(networkLibrary: String?): String = withContext(Dispatchers.IO) {
         val url = "https://api.betterttv.net/3/cached/emotes/global"
+        EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
+            return@withContext loadProxiedEmotes(client, url)
+        }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -1279,6 +1300,9 @@ class PlayerRepository(
 
     suspend fun loadBTTVEmotesResponse(networkLibrary: String?, channelId: String): String = withContext(Dispatchers.IO) {
         val url = "https://api.betterttv.net/3/cached/users/twitch/${channelId}"
+        EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
+            return@withContext loadProxiedEmotes(client, url)
+        }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
                 val response = suspendCancellableCoroutine { continuation ->

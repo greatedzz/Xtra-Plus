@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra
 
+import com.github.andreyasadchy.xtra.util.Diagnostics
 import android.app.Application
 import android.net.http.HttpEngine
 import android.os.Build
@@ -83,6 +84,16 @@ class XtraModule(application: Application) {
 
     val okHttpClient = lazy {
         OkHttpClient.Builder().apply {
+            addInterceptor { chain ->
+                try {
+                    chain.proceed(chain.request()).also {
+                        Diagnostics.record(Diagnostics.Event.HTTP, it.code.toLong())
+                    }
+                } catch (e: java.io.IOException) {
+                    Diagnostics.record(Diagnostics.Event.NETWORK_ERROR)
+                    throw e
+                }
+            }
             if (BuildConfig.DEBUG) {
                 addInterceptor(HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY })
             }
