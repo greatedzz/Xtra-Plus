@@ -5,7 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.TypedValue
-import android.view.KeyEvent
+import com.github.andreyasadchy.xtra.util.chat.installChatSend
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import com.github.andreyasadchy.xtra.util.chat.PreviewLink
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
@@ -232,6 +233,15 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         }
                     }
                     if (enableMessaging) {
+                        sendStatus.setOnClickListener { viewModel.sendFeedback.value = null }
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                viewModel.sendFeedback.collect { code ->
+                                    sendStatus.isVisible = code != null
+                                    if (code != null) sendStatus.setText(code)
+                                }
+                            }
+                        }
                         viewModel.loadRecentEmotes()
                         viewLifecycleOwner.lifecycleScope.launch {
                             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -271,13 +281,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         })
                         editText.setTokenizer(SpaceTokenizer())
                         editText.installGifPaste()
-                        editText.setOnKeyListener { _, keyCode, event ->
-                            if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
-                                sendMessage()
-                            } else {
-                                false
-                            }
-                        }
+                        editText.installChatSend(send)
                         clear.setOnClickListener {
                             val text = editText.text.toString().trimEnd()
                             editText.setText(text.substring(0, max(text.lastIndexOf(' '), 0)))
@@ -955,43 +959,41 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     }
 
     private fun sendMessage(replyId: String? = null): Boolean {
-        with(binding) {
+        val original = binding
+        with(original) {
+            val text = editText.text.toString().trim()
+            if (text.isEmpty() || !send.isEnabled) return false
+            val track = PreviewLink.trackSend(text, replyId)
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editText.windowToken, 0)
             editText.clearFocus()
             toggleEmoteMenu(false)
-            replyView.visibility = View.GONE
-            send.setOnClickListener { sendMessage() }
-            editText.setOnKeyListener { _, keyCode, event ->
-                if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
-                    sendMessage()
-                } else {
-                    false
+            fun clearDraft() {
+                editText.text.clear()
+                replyView.visibility = View.GONE
+                send.setOnClickListener { sendMessage() }
+            }
+            if (track) send.isEnabled = false else clearDraft()
+            viewModel.send(
+                message = text,
+                replyId = replyId,
+                networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
+                gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), true),
+                helixHeaders = TwitchApiHelper.getHelixHeaders(requireContext()),
+                accountId = requireContext().tokenPrefs().getString(C.USER_ID, null),
+                channelId = requireArguments().getString(KEY_CHANNEL_ID),
+                channelLogin = requireArguments().getString(KEY_CHANNEL_LOGIN),
+                useApiCommands = requireContext().prefs().getBoolean(C.DEBUG_API_COMMANDS, true),
+                useApiChatMessages = requireContext().prefs().getBoolean(C.DEBUG_API_CHAT_MESSAGES, true),
+                enableIntegrity = requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
+            ) { success ->
+                if (track && _binding === original) {
+                    send.isEnabled = true
+                    if (success && editText.text.toString().trim() == text) clearDraft()
                 }
             }
-            val text = editText.text.trim()
-            editText.text.clear()
-            return if (text.isNotEmpty()) {
-                viewModel.send(
-                    message = text,
-                    replyId = replyId,
-                    networkLibrary = requireContext().prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP),
-                    gqlHeaders = TwitchApiHelper.getGQLHeaders(requireContext(), true),
-                    helixHeaders = TwitchApiHelper.getHelixHeaders(requireContext()),
-                    accountId = requireContext().tokenPrefs().getString(C.USER_ID, null),
-                    channelId = requireArguments().getString(KEY_CHANNEL_ID),
-                    channelLogin = requireArguments().getString(KEY_CHANNEL_LOGIN),
-                    useApiCommands = requireContext().prefs().getBoolean(C.DEBUG_API_COMMANDS, true),
-                    useApiChatMessages = requireContext().prefs().getBoolean(C.DEBUG_API_CHAT_MESSAGES, true),
-                    enableIntegrity = requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
-                )
-                val lastIndex = synchronized(viewModel.chatMessages) {
-                    viewModel.chatMessages.lastIndex
-                }
-                recyclerView.scrollToPosition(lastIndex)
-                true
-            } else {
-                false
-            }
+            val lastIndex = synchronized(viewModel.chatMessages) { viewModel.chatMessages.lastIndex }
+            if (lastIndex >= 0) recyclerView.scrollToPosition(lastIndex)
+            return true
         }
     }
 
@@ -1023,22 +1025,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 replyClose.setOnClickListener {
                     replyView.visibility = View.GONE
                     send.setOnClickListener { sendMessage() }
-                    editText.setOnKeyListener { _, keyCode, event ->
-                        if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
-                            sendMessage()
-                        } else {
-                            false
-                        }
-                    }
                 }
                 send.setOnClickListener { sendMessage(replyId) }
-                editText.setOnKeyListener { _, keyCode, event ->
-                    if (event.action == KeyEvent.ACTION_DOWN && keyCode == KeyEvent.KEYCODE_ENTER) {
-                        sendMessage(replyId)
-                    } else {
-                        false
-                    }
-                }
             }
             editText.apply {
                 requestFocus()

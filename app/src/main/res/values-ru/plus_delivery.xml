@@ -1,0 +1,16 @@
+<resources>
+    <string name="plus_sending">Отправка ссылки…</string>
+    <string name="plus_wait_echo">Ждём появления ссылки в чате…</string>
+    <string name="plus_no_echo">За 8 секунд ссылка не появилась в чате. Проверьте чат перед повторной отправкой.</string>
+    <string name="plus_unconfirmed">Нет подтверждения от Twitch. Проверьте чат перед повторной отправкой.</string>
+    <string name="plus_rejected">Twitch отклонил сообщение. Проверьте правила канала.</string>
+    <string name="plus_duplicate">Twitch отклонил повтор сообщения.</string>
+    <string name="plus_links">Twitch отклонил ссылку. Проверьте правила канала.</string>
+    <string name="plus_moderation">Сообщение задержано или отклонено модерацией. Не отправляйте его повторно.</string>
+    <string name="plus_rate">Twitch ограничил частоту сообщений. Подождите немного.</string>
+    <string name="plus_rules">Настройки канала ограничивают отправку сообщений.</string>
+    <string name="plus_auth">Нет доступа к отправке. Проверьте вход в Twitch и разрешения.</string>
+    <string name="plus_integrity">Twitch не подтвердил проверку клиента.</string>
+    <string name="plus_too_long">Сообщение слишком длинное. Сократите его.</string>
+    <string name="plus_offline">Нет соединения с чатом. Проверьте подключение.</string>
+</resources>

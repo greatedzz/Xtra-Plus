@@ -38,6 +38,16 @@
                 tools:visibility="visible" />
         </FrameLayout>
 
+        <TextView
+            android:id="@+id/sendStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:background="?attr/colorSurface"
+            android:textColor="?attr/colorPrimary"
+            android:visibility="gone" />
+
         <LinearLayout
             android:id="@+id/replyView"
             android:layout_width="match_parent"

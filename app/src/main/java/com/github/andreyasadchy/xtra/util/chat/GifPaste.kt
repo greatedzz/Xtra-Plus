@@ -1,5 +1,8 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.MultiAutoCompleteTextView
 import androidx.core.view.ViewCompat
 
@@ -23,5 +26,19 @@ internal fun MultiAutoCompleteTextView.installGifPaste() {
         text.replace(start, end, prefix + link + suffix)
         setSelection((start + prefix.length + link.length + suffix.length).coerceAtMost(length()))
         null
+    }
+}
+
+// Route soft-keyboard actions and hardware Enter through the current button (including replies).
+internal fun MultiAutoCompleteTextView.installChatSend(button: View) {
+    fun submit(): Boolean {
+        if (button.isEnabled && text.isNotBlank()) button.performClick()
+        return true
+    }
+    setOnEditorActionListener { _, action, _ ->
+        action == EditorInfo.IME_ACTION_SEND && submit()
+    }
+    setOnKeyListener { _, key, event ->
+        key == KeyEvent.KEYCODE_ENTER && (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0 || submit())
     }
 }

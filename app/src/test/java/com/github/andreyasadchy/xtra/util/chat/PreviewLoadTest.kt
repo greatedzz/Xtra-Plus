@@ -59,4 +59,56 @@ class PreviewLoadTest {
         assertTrue(peak.get() in 1..3)
         assertEquals(0, active.get())
     }
+
+    @Test fun everyServiceHandlesMixedTrafficErrorsAndRecovery() = runBlocking {
+        // Intercept every request locally. Never generate traffic on the public CDNs.
+        val hosts = listOf("media.giphy.com", "media2.giphy.com", "media.tenor.com", "media1.tenor.com",
+            "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co", "i.postimg.cc",
+            "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com", "static-cdn.jtvnw.net",
+            "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
+            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io")
+        val active = AtomicInteger()
+        val peak = AtomicInteger()
+        val requests = AtomicInteger()
+        val client = previewClient().addInterceptor { chain ->
+            val request = chain.request()
+            requests.incrementAndGet()
+            peak.accumulateAndGet(active.incrementAndGet(), ::maxOf)
+            try {
+                Thread.sleep(6)
+                Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(if ("faded" in request.url.encodedPath) 503 else 200)
+                    .message("test").body(request.url.toString().toResponseBody()).build()
+            } finally {
+                active.decrementAndGet()
+            }
+        }.build()
+        val store = PreviewDownloads(client)
+        withTimeout(20_000) {
+            repeat(12) { wave ->
+                val failed = wave == 5
+                val urls = hosts.mapIndexed { i, host ->
+                    val id = (if (failed) "faded" else "face") + (wave * hosts.size + i).toString(16)
+                    val path = when {
+                        host.endsWith(".giphy.com") -> "media/v1.test/$id/giphy.gif"
+                        host.startsWith("cdn.") -> "emote/$id/3x.webp"
+                        "7tv." in host -> "emotes/" + id.padStart(24, 'a')
+                        else -> "$id.gif"
+                    }
+                    PreviewLink.parse("https://$host/$path")!!.sources.first()
+                }
+                List(hosts.size * 5) { i ->
+                    async {
+                        val url = urls[i % hosts.size]
+                        val data = store.get(url)
+                        if (failed) assertNull(data)
+                        else assertEquals(url, (data as PreviewData.Small).bytes.decodeToString())
+                    }
+                }.awaitAll()
+            }
+        }
+        assertEquals(hosts.size * 12, requests.get())
+        assertTrue(peak.get() in 1..3)
+        assertEquals(0, active.get())
+    }
 }

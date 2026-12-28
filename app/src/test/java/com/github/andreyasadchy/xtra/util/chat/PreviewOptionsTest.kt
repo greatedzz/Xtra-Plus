@@ -22,7 +22,7 @@ class PreviewOptionsTest {
         assertEquals(listOf(short, original), PreviewLink.parse(original)?.sources)
         assertEquals(listOf(short), PreviewLink.parse(short)?.sources)
         assertEquals(original, PreviewLink.direct(original))
-        assertEquals(short, PreviewLink.giphyPaste(original))
+        assertEquals(original, PreviewLink.giphyPaste(original))
         assertNull(PreviewLink.giphyPaste("content://example/foo.gif"))
         assertNull(PreviewLink.giphyPaste("hello $original"))
         assertNull(PreviewLink.giphyPaste("https://i.imgur.com/media/Abcdef12345/giphy.gif"))

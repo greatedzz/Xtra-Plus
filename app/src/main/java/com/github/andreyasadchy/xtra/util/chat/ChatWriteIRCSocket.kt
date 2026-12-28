@@ -86,8 +86,10 @@ class ChatWriteIRCSocket(
 
     suspend fun send(message: CharSequence, replyId: String?) = withContext(Dispatchers.IO) {
         val reply = replyId?.let { "@reply-parent-msg-id=${it} " } ?: ""
-        write("${reply}PRIVMSG #$channelLogin :$message")
-        writer?.flush()
+        val stream = writer ?: throw java.io.IOException("IRC unavailable")
+        if (socket?.isClosed != false) throw java.io.IOException("IRC disconnected")
+        stream.write("${reply}PRIVMSG #$channelLogin :$message\r\n")
+        stream.flush()
     }
 
     suspend fun disconnect(job: Job?) = withContext(Dispatchers.IO) {

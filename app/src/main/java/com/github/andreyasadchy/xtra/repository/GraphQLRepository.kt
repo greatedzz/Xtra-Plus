@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.repository
 
 import android.annotation.SuppressLint
+import com.github.andreyasadchy.xtra.util.chat.ChatDelivery
 import android.net.http.HttpEngine
 import com.apollographql.apollo.api.ApolloResponse
 import com.apollographql.apollo.api.CustomScalarAdapters
@@ -206,7 +207,10 @@ class GraphQLRepository(
         }
     }
 
-    private suspend fun sendPersistedQuery(networkLibrary: String?, headers: Map<String, String>, body: String): String = withContext(Dispatchers.IO) {
+    private suspend fun sendPersistedQuery(networkLibrary: String?, headers: Map<String, String>, body: String): String =
+        sendPersistedResponse(networkLibrary, headers, body).second
+
+    private suspend fun sendPersistedResponse(networkLibrary: String?, headers: Map<String, String>, body: String): Pair<Int, String> = withContext(Dispatchers.IO) {
         val url = "https://gql.twitch.tv/gql"
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -228,7 +232,7 @@ class GraphQLRepository(
                         timeout.stop()
                     }
                 }
-                response.body.decodeToString()
+                response.info.httpStatusCode to response.body.decodeToString()
             }
             networkLibrary == C.CRONET && cronetEngine.value != null -> {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -249,7 +253,7 @@ class GraphQLRepository(
                         timeout.stop()
                     }
                 }
-                response.body.decodeToString()
+                response.info.httpStatusCode to response.body.decodeToString()
             }
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
@@ -258,7 +262,7 @@ class GraphQLRepository(
                     header("Content-Type", "application/json")
                     post(body.toRequestBody())
                 }.build()).executeAsync().use { response ->
-                    response.body.string()
+                    response.code to response.body.string()
                 }
             }
         }
@@ -1546,7 +1550,7 @@ class GraphQLRepository(
         json.decodeFromString<UserEmotesResponse>(sendPersistedQuery(networkLibrary, headers, body))
     }
 
-    suspend fun sendMessage(networkLibrary: String?, headers: Map<String, String>, channelId: String?, message: String?, replyId: String?): ErrorResponse = withContext(Dispatchers.IO) {
+    internal suspend fun sendMessage(networkLibrary: String?, headers: Map<String, String>, channelId: String?, message: String?, replyId: String?): ChatDelivery = withContext(Dispatchers.IO) {
         val body = buildJsonObject {
             putJsonObject("extensions") {
                 putJsonObject("persistedQuery") {
@@ -1563,7 +1567,8 @@ class GraphQLRepository(
                 }
             }
         }.toString()
-        json.decodeFromString<ErrorResponse>(sendPersistedQuery(networkLibrary, headers, body))
+        val (status, response) = sendPersistedResponse(networkLibrary, headers, body)
+        ChatDelivery.graphQL(response, status)
     }
 
     suspend fun sendAnnouncement(networkLibrary: String?, headers: Map<String, String>, channelId: String?, message: String?, color: String?): ErrorResponse = withContext(Dispatchers.IO) {

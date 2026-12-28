@@ -15,11 +15,16 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean) {
         private val pages = setOf("7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io")
         private val path = Regex("/emotes?/([a-fA-F0-9]{24}|[a-zA-Z0-9]{26})/?")
 
+        fun trackSend(message: String, replyId: String?): Boolean =
+            (replyId != null || !message.startsWith("/")) && message.contains("https://", ignoreCase = true) &&
+                message.split(' ').any { parse(it) != null }
+
         fun giphyPaste(value: String): String? {
-            val short = parse(value)?.sources?.firstOrNull() ?: return null
-            return short.takeIf {
-                it.startsWith("https://media.giphy.com/media/") && it.endsWith("/giphy.gif")
-            }
+            // The editor and outgoing message must keep exactly the URL the user chose.
+            // Short CDN variants are for preview downloads only.
+            val link = parse(value) ?: return null
+            return value.takeIf { link.sources.first().startsWith("https://media.giphy.com/media/") &&
+                    link.sources.first().endsWith("/giphy.gif") }
         }
 
         // Only direct file URLs can be fetched. A 7TV page must resolve to its CDN first.

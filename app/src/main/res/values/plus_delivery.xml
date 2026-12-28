@@ -1,0 +1,16 @@
+<resources>
+    <string name="plus_sending">Sending link…</string>
+    <string name="plus_wait_echo">Waiting for the link to appear in chat…</string>
+    <string name="plus_no_echo">No link seen in chat after 8 seconds. Check chat before sending again.</string>
+    <string name="plus_unconfirmed">No confirmation from Twitch. Check chat before sending again.</string>
+    <string name="plus_rejected">Twitch rejected the message. Check the channel rules.</string>
+    <string name="plus_duplicate">Twitch blocked a duplicate message.</string>
+    <string name="plus_links">Twitch blocked the link. Check the channel rules.</string>
+    <string name="plus_moderation">Moderation held or rejected this message. Do not send it again.</string>
+    <string name="plus_rate">Twitch limited the message rate. Please wait.</string>
+    <string name="plus_rules">Channel settings restrict sending messages.</string>
+    <string name="plus_auth">Cannot send. Check Twitch sign-in and permissions.</string>
+    <string name="plus_integrity">Twitch could not verify the client.</string>
+    <string name="plus_too_long">Message too long. Shorten it before sending.</string>
+    <string name="plus_offline">Chat disconnected. Check your connection.</string>
+</resources>

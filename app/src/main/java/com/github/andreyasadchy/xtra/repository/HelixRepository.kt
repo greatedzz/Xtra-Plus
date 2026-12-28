@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.repository
 
 import android.annotation.SuppressLint
+import com.github.andreyasadchy.xtra.util.chat.ChatDelivery
 import android.net.http.HttpEngine
 import androidx.core.net.toUri
 import com.github.andreyasadchy.xtra.model.helix.channel.ChannelSearchResponse
@@ -1085,7 +1086,7 @@ class HelixRepository(
         }
     }
 
-    suspend fun sendMessage(networkLibrary: String?, headers: Map<String, String>, userId: String?, channelId: String?, message: String?, replyId: String?): String? = withContext(Dispatchers.IO) {
+    internal suspend fun sendMessage(networkLibrary: String?, headers: Map<String, String>, userId: String?, channelId: String?, message: String?, replyId: String?): ChatDelivery = withContext(Dispatchers.IO) {
         val url = "https://api.twitch.tv/helix/chat/messages"
         val body = buildJsonObject {
             put("broadcaster_id", channelId)
@@ -1113,11 +1114,7 @@ class HelixRepository(
                         timeout.stop()
                     }
                 }
-                if (response.info.httpStatusCode in 200..299) {
-                    null
-                } else {
-                    response.body.decodeToString()
-                }
+                ChatDelivery.helix(response.body.decodeToString(), response.info.httpStatusCode)
             }
             networkLibrary == C.CRONET && cronetEngine.value != null -> {
                 val response = suspendCancellableCoroutine { continuation ->
@@ -1138,11 +1135,7 @@ class HelixRepository(
                         timeout.stop()
                     }
                 }
-                if (response.info.httpStatusCode in 200..299) {
-                    null
-                } else {
-                    response.body.decodeToString()
-                }
+                ChatDelivery.helix(response.body.decodeToString(), response.info.httpStatusCode)
             }
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
@@ -1151,11 +1144,7 @@ class HelixRepository(
                     header("Content-Type", "application/json")
                     post(body.toRequestBody())
                 }.build()).executeAsync().use { response ->
-                    if (response.isSuccessful) {
-                        null
-                    } else {
-                        response.body.string()
-                    }
+                    ChatDelivery.helix(response.body.string(), response.code)
                 }
             }
         }

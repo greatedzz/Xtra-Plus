@@ -330,7 +330,7 @@ class WebSocket(
         }
     }
 
-    suspend fun write(message: String) = withContext(Dispatchers.IO) {
+    suspend fun write(message: String, requireConnection: Boolean = false) = withContext(Dispatchers.IO) {
         val output = ByteArrayOutputStream()
         var firstByte = FIN_BIT or OPCODE_TEXT
         val messageBytes = message.toByteArray()
@@ -376,8 +376,11 @@ class WebSocket(
             (byte.toInt() xor maskKey[index % 4].toInt()).toByte()
         }.toByteArray()
         output.write(maskedData)
-        if (socket?.isClosed == false) {
-            outputStream?.let { output.writeTo(it) }
+        val stream = outputStream
+        if (socket?.isClosed == false && stream != null) {
+            output.writeTo(stream)
+        } else if (requireConnection) {
+            throw java.io.IOException("WebSocket disconnected")
         }
     }
 

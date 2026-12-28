@@ -1,6 +1,11 @@
 package com.github.andreyasadchy.xtra.ui.chat
 
 import com.github.andreyasadchy.xtra.util.Diagnostics
+import com.github.andreyasadchy.xtra.util.chat.ChatDelivery
+import com.github.andreyasadchy.xtra.util.chat.PreviewLink
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.CancellationException
 import android.content.ContentResolver
 import android.content.Context
 import android.util.Base64
@@ -1891,6 +1896,9 @@ class ChatViewModel(
         onMessage(message)
         addChatter(message.userName)
         if (isLoggedIn && !accountId.isNullOrBlank() && message.userId == accountId) {
+            pendingLink?.let {
+                if (it.channel == channelId && it.text == message.message?.trim()) it.echo.complete(Unit)
+            }
             onUpdatePresence(networkLibrary, null, channelId, false)
         }
     }
@@ -2036,55 +2044,120 @@ class ChatViewModel(
         }
     }
 
-    fun send(message: CharSequence, replyId: String?, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, channelLogin: String?, useApiCommands: Boolean, useApiChatMessages: Boolean, enableIntegrity: Boolean) {
-        if (useApiCommands) {
-            viewModelScope.launch {
-                try {
-                    if (replyId == null && message.startsWith("/")) {
+    val sendFeedback = MutableStateFlow<Int?>(null)
+    private class PendingLink(val channel: String?, val text: String) {
+        val echo = CompletableDeferred<Unit>()
+    }
+    @Volatile private var pendingLink: PendingLink? = null
+
+    fun send(message: String, replyId: String?, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, channelLogin: String?, useApiCommands: Boolean, useApiChatMessages: Boolean, enableIntegrity: Boolean, onComplete: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val command = replyId == null && message.startsWith("/")
+            val track = PreviewLink.trackSend(message, replyId)
+            if (track && pendingLink != null) {
+                onComplete(false)
+                return@launch
+            }
+            val ticket = if (track) PendingLink(channelId, message) else null
+            if (ticket != null) pendingLink = ticket
+            sendFeedback.value = if (track) R.string.plus_sending else null
+            val completed = try {
+                when {
+                    command && useApiCommands -> {
                         sendCommand(message, networkLibrary, gqlHeaders, helixHeaders, accountId, channelId, channelLogin, useApiChatMessages, enableIntegrity)
-                    } else {
-                        sendMessage(message, networkLibrary, gqlHeaders, helixHeaders, accountId, channelId, useApiChatMessages, enableIntegrity, replyId)
+                        true
                     }
-                } catch (e: Exception) {
-
-                }
-            }
-        } else {
-            if (replyId == null && (message == "/dc" || message == "/disconnect")) {
-                disconnect()
-            } else {
-                viewModelScope.launch {
-                    try {
-                        sendMessage(message, networkLibrary, gqlHeaders, helixHeaders, accountId, channelId, useApiChatMessages, enableIntegrity, replyId)
-                    } catch (e: Exception) {
-
+                    command && (message == "/dc" || message == "/disconnect") -> {
+                        disconnect()
+                        true
+                    }
+                    else -> {
+                        val result = sendMessage(message, networkLibrary, gqlHeaders, helixHeaders, accountId, channelId, useApiChatMessages, enableIntegrity, replyId)
+                        if (ticket == null || !result.submitted && result != ChatDelivery.UNCONFIRMED) {
+                            result.submitted
+                        } else {
+                            // The read connection may see our own message before the HTTP response.
+                            sendFeedback.value = R.string.plus_wait_echo
+                            val seen = withTimeoutOrNull(8_000) { ticket.echo.await() } != null
+                            Diagnostics.record(if (seen) Diagnostics.Event.SEND_ECHO else Diagnostics.Event.SEND_NO_ECHO)
+                            sendFeedback.value = if (seen) null else R.string.plus_no_echo
+                            seen
+                        }
                     }
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                reportDelivery(ChatDelivery.UNCONFIRMED)
+                false
+            } finally {
+                if (ticket != null) pendingLink = null
             }
+            onComplete(completed)
         }
     }
 
-    private suspend fun sendMessage(message: CharSequence, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, useApiChatMessages: Boolean, enableIntegrity: Boolean, replyId: String? = null) {
-        if (useApiChatMessages) {
-            if (!gqlHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
-                graphQLRepository.sendMessage(networkLibrary, gqlHeaders, channelId, message.toString(), replyId).also { response ->
-                    if (enableIntegrity) {
-                        response.errors?.find { it.message == C.FAILED_INTEGRITY_CHECK }?.let {
-                            integrity.emit("refresh")
-                            return
-                        }
-                    }
-                }.takeIf { !it.errors.isNullOrEmpty() }?.toString()
-            } else {
-                if (!helixHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
-                    helixRepository.sendMessage(networkLibrary, helixHeaders, accountId, channelId, message.toString(), replyId)
-                } else null
-            }?.let {
-                onMessage(ChatMessage(systemMsg = it))
-            }
-        } else {
-            chatWriteIRCSocket?.send(message, replyId) ?: chatWriteWebSocket?.send(message, replyId)
+    private fun reportDelivery(result: ChatDelivery) {
+        val (event, feedback) = when (result) {
+            ChatDelivery.ACCEPTED -> Diagnostics.Event.SEND_ACCEPTED to null
+            ChatDelivery.WRITTEN -> Diagnostics.Event.SEND_WRITTEN to null
+            ChatDelivery.UNCONFIRMED -> Diagnostics.Event.SEND_UNCONFIRMED to R.string.plus_unconfirmed
+            ChatDelivery.REJECTED -> Diagnostics.Event.SEND_REJECTED to R.string.plus_rejected
+            ChatDelivery.DUPLICATE -> Diagnostics.Event.SEND_DUPLICATE to R.string.plus_duplicate
+            ChatDelivery.LINKS -> Diagnostics.Event.SEND_LINKS to R.string.plus_links
+            ChatDelivery.MODERATION -> Diagnostics.Event.SEND_MODERATION to R.string.plus_moderation
+            ChatDelivery.RATE_LIMIT -> Diagnostics.Event.SEND_LIMIT to R.string.plus_rate
+            ChatDelivery.CHAT_RULES -> Diagnostics.Event.SEND_RULES to R.string.plus_rules
+            ChatDelivery.AUTH -> Diagnostics.Event.SEND_AUTH to R.string.plus_auth
+            ChatDelivery.INTEGRITY -> Diagnostics.Event.SEND_INTEGRITY to R.string.plus_integrity
+            ChatDelivery.TOO_LONG -> Diagnostics.Event.SEND_TOO_LONG to R.string.plus_too_long
+            ChatDelivery.OFFLINE -> Diagnostics.Event.SEND_OFFLINE to R.string.plus_offline
         }
+        Diagnostics.record(event)
+        sendFeedback.value = feedback
+    }
+
+    private suspend fun sendMessage(message: CharSequence, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, useApiChatMessages: Boolean, enableIntegrity: Boolean, replyId: String? = null): ChatDelivery {
+        val result = try {
+            withTimeoutOrNull(25_000) {
+                when {
+                    !useApiChatMessages -> {
+                        Diagnostics.record(Diagnostics.Event.SEND_SOCKET)
+                        chatWriteIRCSocket?.send(message, replyId) ?: chatWriteWebSocket?.send(message, replyId)
+                            ?: return@withTimeoutOrNull ChatDelivery.OFFLINE
+                        ChatDelivery.WRITTEN
+                    }
+                    !gqlHeaders[C.HEADER_TOKEN].isNullOrBlank() -> {
+                        Diagnostics.record(Diagnostics.Event.SEND_GQL)
+                        graphQLRepository.sendMessage(networkLibrary, gqlHeaders, channelId, message.toString(), replyId)
+                    }
+                    !helixHeaders[C.HEADER_TOKEN].isNullOrBlank() -> {
+                        Diagnostics.record(Diagnostics.Event.SEND_HELIX)
+                        helixRepository.sendMessage(networkLibrary, helixHeaders, accountId, channelId, message.toString(), replyId)
+                    }
+                    else -> ChatDelivery.AUTH
+                }
+            } ?: ChatDelivery.UNCONFIRMED
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            ChatDelivery.UNCONFIRMED
+        }
+        reportDelivery(result)
+        if (result == ChatDelivery.INTEGRITY && enableIntegrity) integrity.emit("refresh")
+        if (result.submitted) viewModelScope.launch {
+            try {
+                saveRecent(message)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // A local history error must never cause a duplicate send.
+            }
+        }
+        return result
+    }
+
+    private suspend fun saveRecent(message: CharSequence) {
         val usedEmotes = hashSetOf<RecentEmote>()
         val currentTime = System.currentTimeMillis()
         synchronized(allEmotes) {
