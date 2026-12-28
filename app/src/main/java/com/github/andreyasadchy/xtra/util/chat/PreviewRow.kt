@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.ImageDecoder
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
 import android.os.Build
@@ -14,6 +15,7 @@ import android.text.TextUtils
 import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
 import android.view.View
+import android.view.ViewTreeObserver
 import android.widget.TextView
 import androidx.core.graphics.withTranslation
 import androidx.core.text.getSpans
@@ -96,7 +98,11 @@ private fun previewFormat(buffer: ByteBuffer): String? {
     return checkedType(bounds, header)
 }
 
-internal class PreviewRow(private val view: TextView) : View.OnAttachStateChangeListener {
+internal class PreviewRow(private val view: TextView) :
+    View.OnAttachStateChangeListener, ViewTreeObserver.OnPreDrawListener {
+    private val visibleRect = Rect()
+    private var observer: ViewTreeObserver? = null
+    private var visible = false
     private val autoLink = view.autoLinkMask
     private val spans = mutableListOf<PreviewSpan>()
     private var current: SpannableStringBuilder? = null
@@ -107,7 +113,7 @@ internal class PreviewRow(private val view: TextView) : View.OnAttachStateChange
         current = null
         if (spans.isEmpty()) return
         view.removeOnAttachStateChangeListener(this)
-        spans.forEach { it.release() }
+        stopTracking()
         spans.clear()
         view.autoLinkMask = autoLink
     }
@@ -133,8 +139,32 @@ internal class PreviewRow(private val view: TextView) : View.OnAttachStateChange
         }
     }
 
-    override fun onViewAttachedToWindow(v: View) = spans.forEach { it.load() }
-    override fun onViewDetachedFromWindow(v: View) = spans.forEach { it.release() }
+    override fun onViewAttachedToWindow(v: View) {
+        if (observer != null) return
+        // RecyclerView can keep rows attached outside the viewport. Wait for final
+        // layout before starting any transfer, including when a holder is rebound.
+        observer = v.viewTreeObserver.also { it.addOnPreDrawListener(this) }
+    }
+
+    override fun onPreDraw(): Boolean {
+        if (observer == null) return true
+        val nowVisible = view.windowVisibility == View.VISIBLE && view.isShown &&
+                view.getLocalVisibleRect(visibleRect) && !visibleRect.isEmpty
+        if (nowVisible != visible) {
+            visible = nowVisible
+            spans.forEach { if (visible) it.load() else it.release() }
+        }
+        return true
+    }
+
+    override fun onViewDetachedFromWindow(v: View) = stopTracking()
+
+    private fun stopTracking() {
+        observer?.takeIf { it.isAlive }?.removeOnPreDrawListener(this)
+        observer = null
+        visible = false
+        spans.forEach { it.release() }
+    }
 }
 
 // Keep fixed line metrics, even on failure. Only repaint the view when a frame arrives.

@@ -51,15 +51,22 @@ internal sealed interface PreviewData {
 internal fun readPreview(
     body: ResponseBody,
     cacheDir: File? = null,
+    call: Call? = null,
     unlimited: () -> Boolean = { false }
 ): PreviewData? {
     val length = body.contentLength()
     if (length > DEFAULT_PREVIEW_BYTES && !unlimited()) return null
     val source = body.source()
-    if (length <= MEMORY_THRESHOLD && !source.request(MEMORY_THRESHOLD + 1)) {
-        val bytes = source.readByteArray()
-        if (length >= 0 && length != bytes.size.toLong()) return null
-        return PreviewData.Small(bytes)
+    if (length <= MEMORY_THRESHOLD) {
+        // Check between buffered reads even when the response has no known length.
+        while (source.buffer.size <= MEMORY_THRESHOLD) {
+            if (call?.isCanceled() == true) return null
+            if (!source.request(source.buffer.size + 1)) {
+                val bytes = source.readByteArray()
+                if (length >= 0 && length != bytes.size.toLong()) return null
+                return PreviewData.Small(bytes)
+            }
+        }
     }
     // Android's private temp directory. Unlink immediately so cancellation and process
     // death leave no file behind. A read-only mapping keeps encoded frames off the heap.
@@ -75,6 +82,7 @@ internal fun readPreview(
             var total = 0L
             var checkSpaceAt = 0L
             while (true) {
+                if (call?.isCanceled() == true) return null
                 val n = source.read(chunk)
                 if (n == -1) break
                 total += n
@@ -211,7 +219,7 @@ internal class PreviewDownloads(
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
                             it.code != 200 -> null
-                            else -> readPreview(body, cacheDir, unlimited)?.let { data -> Result(data = data) }
+                            else -> readPreview(body, cacheDir, call, unlimited)?.let { data -> Result(data = data) }
                         }
                     }
                 } catch (_: IOException) {

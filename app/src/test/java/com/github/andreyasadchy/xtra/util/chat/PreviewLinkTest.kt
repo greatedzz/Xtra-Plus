@@ -124,6 +124,39 @@ class PreviewLinkTest {
         }
     }
 
+    @Test fun cancelWhileReadingBodyStopsBeforeNextChunk() = runBlocking {
+        for (length in listOf(-1L, DEFAULT_PREVIEW_BYTES)) {
+            val reading = CompletableDeferred<Call>()
+            val resumeRead = CountDownLatch(1)
+            val closed = CompletableDeferred<Unit>()
+            val reads = AtomicInteger()
+            val store = PreviewDownloads(previewClient().addInterceptor { chain ->
+                val body = object : InputStream() {
+                    override fun read(): Int = error("Expected buffered read")
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (reads.incrementAndGet() > 1) return -1
+                        reading.complete(chain.call())
+                        resumeRead.await(5, TimeUnit.SECONDS)
+                        return len
+                    }
+                    override fun close() { closed.complete(Unit) }
+                }.source().buffer().asResponseBody(contentLength = length)
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(200).message("OK").body(body).build()
+            }.build())
+            val row = async { store.get(url) }
+            try {
+                val call = withTimeout(4000) { reading.await() }
+                row.cancelAndJoin()
+                assertTrue(call.isCanceled())
+            } finally {
+                resumeRead.countDown()
+            }
+            withTimeout(4000) { closed.await() }
+            assertEquals(1, reads.get())
+        }
+    }
+
     private fun body(size: Long, declared: Long = size) = object : InputStream() {
         var remaining = size
         override fun read(): Int = if (remaining-- > 0) 42 else -1
