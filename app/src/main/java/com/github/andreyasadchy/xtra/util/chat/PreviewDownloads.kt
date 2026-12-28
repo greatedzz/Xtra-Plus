@@ -5,6 +5,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
@@ -14,16 +15,66 @@ import okhttp3.Dns
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody
+import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.net.InetAddress
 import java.net.Proxy
 import java.net.URI
 import java.net.URISyntaxException
 import java.net.UnknownHostException
+import java.nio.ByteBuffer
+import java.nio.channels.FileChannel
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.resume
 
-internal const val MAX_PREVIEW_BYTES = 5L * 1024 * 1024
+internal const val MAX_PREVIEW_BYTES = 50L * 1024 * 1024
+internal const val MEMORY_THRESHOLD = 5L * 1024 * 1024
+
+private val nextPreviewId = AtomicLong()
+
+internal sealed interface PreviewData {
+    class Small(val bytes: ByteArray) : PreviewData {
+        // Process-local key for decoded stills, without URLs or byte-array hashing.
+        val id = nextPreviewId.incrementAndGet()
+    }
+    class Mapped(val buffer: ByteBuffer) : PreviewData
+}
+
+// The declared length may be missing, compressed or wrong. Always bound the actual stream.
+internal fun readPreview(body: ResponseBody, cacheDir: File? = null): PreviewData? {
+    val length = body.contentLength()
+    if (length > MAX_PREVIEW_BYTES) return null
+    val source = body.source()
+    if (length <= MEMORY_THRESHOLD && !source.request(MEMORY_THRESHOLD + 1)) {
+        val bytes = source.readByteArray()
+        if (length >= 0 && length != bytes.size.toLong()) return null
+        return PreviewData.Small(bytes)
+    }
+    // Android's private temp directory. Unlink immediately so cancellation and process
+    // death leave no file behind. A read-only mapping keeps encoded frames off the heap.
+    val file = File.createTempFile("xtra-preview-", ".tmp", cacheDir)
+    try {
+        RandomAccessFile(file, "rw").use { output ->
+            if (!file.delete()) throw IOException("Cannot unlink preview")
+            val chunk = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val n = source.read(chunk)
+                if (n == -1) break
+                total += n
+                if (total > MAX_PREVIEW_BYTES) return null
+                output.write(chunk, 0, n)
+            }
+            if (length >= 0 && length != total) return null
+            return PreviewData.Mapped(output.channel.map(FileChannel.MapMode.READ_ONLY, 0, total))
+        }
+    } finally {
+        if (file.exists()) file.delete()
+    }
+}
 
 internal fun publicAddress(address: InetAddress): Boolean {
     if (address.isAnyLocalAddress || address.isLoopbackAddress || address.isLinkLocalAddress ||
@@ -51,34 +102,42 @@ internal fun previewClient() = OkHttpClient.Builder()
     .followRedirects(false)
     .retryOnConnectionFailure(false)
     .connectTimeout(4, TimeUnit.SECONDS)
-    .readTimeout(5, TimeUnit.SECONDS)
-    .callTimeout(8, TimeUnit.SECONDS)
+    .readTimeout(12, TimeUnit.SECONDS)
+    .callTimeout(90, TimeUnit.SECONDS)
 
-internal class PreviewDownloads(private val client: OkHttpClient) {
+internal class PreviewDownloads(private val client: OkHttpClient, private val cacheDir: File? = null) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private class Pending(val task: Deferred<ByteArray?>, var readers: Int = 0)
+    private class Pending(val task: Deferred<PreviewData?>, var readers: Int = 0)
     private val pending = mutableMapOf<String, Pending>()
 
     // Keep encoded bytes only. Each row needs its own animation and callback.
-    private val cache = LinkedHashMap<String, ByteArray>(16, 0.75f, true)
+    private val cache = LinkedHashMap<String, PreviewData.Small>(16, 0.75f, true)
+    private val mapped = LinkedHashMap<String, PreviewData.Mapped>(2, 0.75f, true)
     private var cacheBytes = 0
 
-    suspend fun get(source: String): ByteArray? {
+    suspend fun get(source: String): PreviewData? {
         val url = PreviewLink.parse(source)?.sources?.singleOrNull() ?: return null
         val request = synchronized(this) {
-            cache[url]?.let { return it }
+            (cache[url] ?: mapped[url])?.let { return it }
             pending.getOrPut(url) {
-                Pending(scope.async { withTimeoutOrNull(9000) { download(url) } })
+                Pending(scope.async {
+                    // Ignore rows that scroll offscreen before a network transfer is useful.
+                    delay(100)
+                    withTimeoutOrNull(92_000) { download(url) }
+                })
             }.also { it.readers++ }
         }
         try {
             val result = request.task.await() ?: return null
             synchronized(this) {
-                if (url !in cache) {
+                if (result is PreviewData.Mapped) {
+                    mapped[url] = result
+                    if (mapped.size > 2) mapped.remove(mapped.keys.first())
+                } else if (result is PreviewData.Small && url !in cache) {
                     cache[url] = result
-                    cacheBytes += result.size
+                    cacheBytes += result.bytes.size
                     while (cacheBytes > 12 * 1024 * 1024 || cache.size > 64) {
-                        cacheBytes -= cache.remove(cache.keys.first())!!.size
+                        cacheBytes -= cache.remove(cache.keys.first())!!.bytes.size
                     }
                 }
             }
@@ -93,11 +152,11 @@ internal class PreviewDownloads(private val client: OkHttpClient) {
         }
     }
 
-    private suspend fun download(initial: String): ByteArray? {
+    private suspend fun download(initial: String): PreviewData? {
         var url = initial
         repeat(4) {
             val result = fetch(url) ?: return null
-            result.bytes?.let { return it }
+            result.data?.let { return it }
             val next = try {
                 URI(url).resolve(result.redirect ?: return null).toString()
             } catch (_: IllegalArgumentException) {
@@ -110,7 +169,7 @@ internal class PreviewDownloads(private val client: OkHttpClient) {
         return null
     }
 
-    private class Result(val bytes: ByteArray? = null, val redirect: String? = null)
+    private class Result(val data: PreviewData? = null, val redirect: String? = null)
 
     private suspend fun fetch(url: String): Result? = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(Request.Builder().url(url).build())
@@ -124,9 +183,8 @@ internal class PreviewDownloads(private val client: OkHttpClient) {
                         val body = it.body
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
-                            it.code != 200 || body.contentLength() > MAX_PREVIEW_BYTES -> null
-                            body.source().request(MAX_PREVIEW_BYTES + 1) -> null
-                            else -> Result(bytes = body.source().readByteArray())
+                            it.code != 200 -> null
+                            else -> readPreview(body, cacheDir)?.let { data -> Result(data = data) }
                         }
                     }
                 } catch (_: IOException) {

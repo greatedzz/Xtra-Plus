@@ -2,9 +2,11 @@ package com.github.andreyasadchy.xtra.util.chat
 
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.graphics.drawable.Animatable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
 import android.text.TextPaint
@@ -13,6 +15,7 @@ import android.text.style.ReplacementSpan
 import android.text.style.URLSpan
 import android.view.View
 import android.widget.TextView
+import androidx.core.graphics.withTranslation
 import androidx.core.text.getSpans
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -25,33 +28,64 @@ import com.bumptech.glide.Glide
 import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import com.github.andreyasadchy.xtra.XtraApp
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.io.InputStream
+import java.nio.ByteBuffer
 import kotlin.coroutines.resume
 import kotlin.math.roundToInt
 
-private val downloads by lazy { PreviewDownloads(previewClient().build()) }
+private val decoders = Semaphore(3)
+private val downloads by lazy { PreviewDownloads(previewClient().build(), XtraApp.INSTANCE.cacheDir) }
 
 // Only encoded bytes from the restricted downloader reach Coil/Glide, never a chat URL.
 internal fun previewFormat(bytes: ByteArray): String? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+    return checkedType(bounds, bytes)
+}
+
+private fun checkedType(bounds: BitmapFactory.Options, header: ByteArray): String? {
     if (bounds.outWidth !in 1..4096 || bounds.outHeight !in 1..4096) return null
-    val pixels = bounds.outWidth * bounds.outHeight
     val type = bounds.outMimeType
+    val animatedWebP = type == "image/webp" && header.size > 20 &&
+            header[15] == 'X'.code.toByte() && header[20].toInt() and 2 != 0
     val limit = when (type) {
-        "image/gif" -> 1_048_576
-        "image/webp" -> if (bytes.size > 20 && bytes[15] == 'X'.code.toByte() && bytes[20].toInt() and 2 != 0) 1_048_576 else 6_000_000
+        "image/gif" -> 1920 * 1080
+        "image/webp" -> if (animatedWebP) 1_048_576 else 6_000_000
         "image/jpeg", "image/png", "image/avif" -> 6_000_000
         else -> return null
     }
-    return type.takeIf { pixels <= limit }
+    return type.takeIf { bounds.outWidth * bounds.outHeight <= limit }
+}
+
+// Inspect a mapped file without copying the entire body into a ByteArray.
+private fun previewFormat(buffer: ByteBuffer): String? {
+    val input = buffer.duplicate()
+    val header = ByteArray(21)
+    input.duplicate().get(header)
+    val stream = object : InputStream() {
+        override fun read() = if (input.hasRemaining()) input.get().toInt() and 255 else -1
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (len == 0) return 0
+            if (!input.hasRemaining()) return -1
+            val count = minOf(len, input.remaining())
+            input.get(b, off, count)
+            return count
+        }
+    }
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeStream(stream, null, bounds)
+    return checkedType(bounds, header)
 }
 
 internal class PreviewRow(private val view: TextView) : View.OnAttachStateChangeListener {
@@ -105,6 +139,7 @@ private class PreviewSpan(
 ) : ReplacementSpan(), Drawable.Callback {
     private var width = height
     private var image: Drawable? = null
+    private var loading = false
     private var job: Job? = null
     private var target: CustomTarget<Drawable>? = null
 
@@ -125,7 +160,12 @@ private class PreviewSpan(
     override fun draw(canvas: Canvas, text: CharSequence, start: Int, end: Int, x: Float, top: Int, y: Int, bottom: Int, paint: Paint) {
         val drawable = image
         if (drawable == null) {
-            val label = TextUtils.ellipsize(text.toString().substring(start, end), TextPaint(paint), width.toFloat(), TextUtils.TruncateAt.MIDDLE)
+            val url = text.subSequence(start, end).toString()
+            val label = if (loading && url.substringBefore('?').substringBefore('#').endsWith(".gif", ignoreCase = true)) {
+                "GIF…"
+            } else {
+                TextUtils.ellipsize(url, TextPaint(paint), width.toFloat(), TextUtils.TruncateAt.MIDDLE)
+            }
             canvas.drawText(label.toString(), x, y.toFloat(), paint)
             return
         }
@@ -133,21 +173,29 @@ private class PreviewSpan(
         val w = (drawable.intrinsicWidth * scale).roundToInt().coerceAtLeast(1)
         val h = (drawable.intrinsicHeight * scale).roundToInt().coerceAtLeast(1)
         drawable.setBounds(0, 0, w, h)
-        val save = canvas.save()
-        canvas.translate(x + (width - w) / 2f, y + (paint.ascent() + paint.descent() - h) / 2f)
-        drawable.draw(canvas)
-        canvas.restoreToCount(save)
+        canvas.withTranslation(x + (width - w) / 2f, y + (paint.ascent() + paint.descent() - h) / 2f) {
+            drawable.draw(this)
+        }
     }
 
     fun load() {
         if (job != null) return
         job = view.findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
-            withTimeoutOrNull(15_000) {
+            loading = true
+            view.invalidate()
+            withTimeoutOrNull(95_000L) {
                 for (source in link.sources) {
                     val drawable = try {
-                        val bytes = downloads.get(source) ?: continue
-                        val type = withContext(Dispatchers.Default) { previewFormat(bytes) } ?: continue
-                        decode(bytes, type) ?: continue
+                        val data = downloads.get(source) ?: continue
+                        decoders.withPermit {
+                            when (data) {
+                                is PreviewData.Small -> {
+                                    val type = withContext(Dispatchers.Default) { previewFormat(data.bytes) }
+                                    type?.let { decode(data, it) }
+                                }
+                                is PreviewData.Mapped -> decodeMapped(data.buffer)
+                            }
+                        } ?: continue
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -160,28 +208,54 @@ private class PreviewSpan(
                     if (drawable is Animatable) {
                         if (animate) drawable.start() else drawable.stop()
                     }
-                    view.invalidate()
                     break
                 }
+            }
+            loading = false
+            view.invalidate()
+        }
+    }
+
+    private suspend fun decodeMapped(buffer: ByteBuffer): Drawable? {
+        val maxWidth = if (link.emote) height else height * 2
+        val type = withContext(Dispatchers.Default) { previewFormat(buffer) } ?: return null
+        // Platform decoding accepts a direct buffer. Some library fetchers otherwise
+        // copy the whole file, and Glide hashes the ByteBuffer on the UI thread.
+        if (Build.VERSION.SDK_INT < 28) return decodeGlide(buffer.duplicate(), maxWidth)
+        return withContext(Dispatchers.IO) {
+            val source = ImageDecoder.createSource(buffer.duplicate())
+            ImageDecoder.decodeDrawable(source) { decoder, info, _ ->
+                require(info.mimeType == type)
+                val size = info.size
+                val scale = minOf(1f, maxWidth.toFloat() / size.width, height.toFloat() / size.height)
+                decoder.setTargetSize(
+                    (size.width * scale).roundToInt().coerceAtLeast(1),
+                    (size.height * scale).roundToInt().coerceAtLeast(1)
+                )
             }
         }
     }
 
-    private suspend fun decode(bytes: ByteArray, type: String): Drawable? {
+    private suspend fun decode(data: PreviewData.Small, type: String): Drawable? {
+        val still = type == "image/jpeg" || type == "image/png"
         val context = view.context.applicationContext
         val maxWidth = if (link.emote) height else height * 2
         val preferCoil = library == "0" || (library == "1" && type != "image/webp")
         if (!preferCoil) {
-            val result = decodeGlide(bytes, maxWidth)
+            val result = decodeGlide(data.bytes, maxWidth, still)
             // A missing native WebP decoder should not prevent platform decoding.
             if (result != null || type != "image/webp") return result
         }
-        val request = ImageRequest.Builder(context).data(bytes).size(maxWidth, height)
-            .memoryCachePolicy(CachePolicy.DISABLED).diskCachePolicy(CachePolicy.DISABLED).build()
+        val request = ImageRequest.Builder(context).data(data.bytes).size(maxWidth, height)
+            .apply {
+                if (still) memoryCacheKey("chat-preview-${data.id}-$maxWidth-$height")
+                else memoryCachePolicy(CachePolicy.DISABLED)
+            }
+            .diskCachePolicy(CachePolicy.DISABLED).build()
         return (context.imageLoader.execute(request) as? SuccessResult)?.image?.asDrawable(view.resources)
     }
 
-    private suspend fun decodeGlide(bytes: ByteArray, maxWidth: Int): Drawable? {
+    private suspend fun decodeGlide(model: Any, maxWidth: Int, still: Boolean = false): Drawable? {
         val context = view.context.applicationContext
         return suspendCancellableCoroutine { continuation ->
             val manager = Glide.with(context)
@@ -197,13 +271,14 @@ private class PreviewSpan(
             }
             target = receiver
             continuation.invokeOnCancellation { manager.clear(receiver) }
-            manager.load(bytes).fitCenter().skipMemoryCache(true).diskCacheStrategy(DiskCacheStrategy.NONE).into(receiver)
+            manager.load(model).fitCenter().skipMemoryCache(!still).diskCacheStrategy(DiskCacheStrategy.NONE).into(receiver)
         }
     }
 
     fun release() {
         job?.cancel()
         job = null
+        loading = false
         (image as? Animatable)?.stop()
         image?.let {
             it.callback = null

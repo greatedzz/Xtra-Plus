@@ -12,7 +12,9 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okhttp3.ResponseBody.Companion.asResponseBody
-import okio.Buffer
+import okio.source
+import okio.buffer
+import java.io.InputStream
 import org.junit.Assert.*
 import org.junit.Test
 import java.net.InetAddress
@@ -94,7 +96,7 @@ class PreviewLinkTest {
             if (n == 1) response.code(302).header("Location", "/next")
         }
         val results = List(12) { async { store.get(url) } }.awaitAll()
-        results.forEach { assertArrayEquals("image".toByteArray(), it) }
+        results.forEach { assertArrayEquals("image".toByteArray(), (it as PreviewData.Small).bytes) }
         assertSame(results.first(), store.get(url))
         assertEquals(2, count.get())
     }
@@ -121,13 +123,40 @@ class PreviewLinkTest {
         }
     }
 
+    private fun body(size: Long, declared: Long = size) = object : InputStream() {
+        var remaining = size
+        override fun read(): Int = if (remaining-- > 0) 42 else -1
+        override fun read(b: ByteArray, off: Int, len: Int): Int {
+            if (remaining <= 0) return -1
+            val count = minOf(len.toLong(), remaining).toInt()
+            b.fill(42, off, off + count)
+            remaining -= count
+            return count
+        }
+    }.source().buffer().asResponseBody(contentLength = declared)
+
+    @Test fun acceptLargeFilesUpToFiftyMiB() = runBlocking {
+        assertEquals(50L * 1024 * 1024, MAX_PREVIEW_BYTES)
+        val (store, count) = downloads { _, response -> response.body(body(MAX_PREVIEW_BYTES)) }
+        val mapped = store.get(url) as PreviewData.Mapped
+        assertTrue(mapped.buffer.isReadOnly)
+        assertTrue(mapped.buffer.isDirect)
+        assertEquals(MAX_PREVIEW_BYTES.toInt(), mapped.buffer.remaining())
+        assertEquals(42, mapped.buffer.get(mapped.buffer.limit() - 1).toInt())
+        assertSame(mapped, store.get(url))
+        assertEquals(1, count.get())
+    }
+
+    @Test fun streamWithoutContentLength() {
+        body(10, 20).use { assertNull(readPreview(it)) }
+        body(MEMORY_THRESHOLD, -1).use { assertTrue(readPreview(it) is PreviewData.Small) }
+        body(MEMORY_THRESHOLD + 1, -1).use { assertTrue(readPreview(it) is PreviewData.Mapped) }
+        body(MAX_PREVIEW_BYTES + 1, -1).use { assertNull(readPreview(it)) }
+    }
+
     @Test fun rejectOversizeAndErrors() = runBlocking {
         assertNull(downloads { _, response -> response.code(404) }.first.get(url))
-        assertNull(downloads { _, response ->
-            response.body(Buffer().write(ByteArray(MAX_PREVIEW_BYTES.toInt() + 1)).asResponseBody())
-        }.first.get(url))
-        assertNull(downloads { _, response ->
-            response.body(ByteArray(MAX_PREVIEW_BYTES.toInt() + 1).toResponseBody())
-        }.first.get(url))
+        assertNull(downloads { _, response -> response.body(body(MAX_PREVIEW_BYTES + 1)) }.first.get(url))
+        assertNull(downloads { _, response -> response.body(body(MEMORY_THRESHOLD + 1, MAX_PREVIEW_BYTES)) }.first.get(url))
     }
 }
