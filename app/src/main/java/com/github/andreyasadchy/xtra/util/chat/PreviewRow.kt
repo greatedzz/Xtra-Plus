@@ -34,6 +34,7 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.ui.view.ChatMessageTextView
+import com.github.andreyasadchy.xtra.ui.chat.InlineMediaLayout
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
 import kotlinx.coroutines.CancellationException
@@ -126,6 +127,7 @@ internal class PreviewRow @JvmOverloads constructor(
     fun clear() {
         current = null
         if (spans.isEmpty()) return
+        (view as? ChatMessageTextView)?.inlineMedia = null
         view.removeOnAttachStateChangeListener(this)
         stopTracking()
         spans.clear()
@@ -147,6 +149,10 @@ internal class PreviewRow @JvmOverloads constructor(
             spans.add(preview)
         }
         if (spans.isNotEmpty()) {
+            if (view is ChatMessageTextView) {
+                val inline = spans.filter { it.preset == ChatImageSize.MEDIUM }.sortedBy(text::getSpanStart)
+                if (inline.isNotEmpty()) view.inlineMedia = InlineMediaLayout(text, inline, ChatImageSize.MEDIUM)
+            }
             // TextView's automatic Linkify pass would replace URLSpans and truncate fragments.
             view.autoLinkMask = 0
             view.addOnAttachStateChangeListener(this)
@@ -187,11 +193,12 @@ private class PreviewSpan(
     private val view: TextView,
     private val store: PreviewDownloads,
     private val link: PreviewLink,
-    private val preset: ChatImageSize?,
+    val preset: ChatImageSize?,
     private val height: Int,
     private val library: String?,
     private val animate: Boolean
-) : ReplacementSpan(), Drawable.Callback {
+) : ReplacementSpan(), Drawable.Callback, InlineMediaLayout.InlinePreview {
+    override var inlineWidth: Int? = null
     private var width = if (link.emote) height else height * 2
     private var image: Drawable? = null
     private var loading = false
@@ -205,11 +212,9 @@ private class PreviewSpan(
     private var target: CustomTarget<Drawable>? = null
 
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
-        // Measure the whole span against the message, never just the space left after
-        // the name. Android can then break at the space before the URL as one unit.
         val content = (view as? ChatMessageTextView)?.messageWidth?.takeIf { it > 0 }
             ?: (view.width - view.compoundPaddingLeft - view.compoundPaddingRight)
-        if (content > 0) width = preset?.widthPx(content, height) ?: minOf(height, content)
+        if (content > 0) width = inlineWidth ?: preset?.widthPx(content, height) ?: minOf(height, content)
         if (fm != null) {
             paint.getFontMetricsInt(fm)
             val center = (fm.ascent + fm.descent) / 2

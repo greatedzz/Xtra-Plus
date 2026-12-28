@@ -28,6 +28,7 @@ import com.bumptech.glide.load.engine.DiskCacheStrategy
 import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
+import com.github.andreyasadchy.xtra.ui.chat.InlineMediaLayout
 import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.model.chat.ChatMessage
@@ -298,6 +299,7 @@ object ChatAdapterUtils {
                     } else {
                         chatMessage.userName
                     }
+                    val authorStart = builderIndex
                     builder.append(userName)
                     builder.setSpan(ForegroundColorSpan(color), builderIndex, builderIndex + userName.length, SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (useBoldNames) {
@@ -344,6 +346,9 @@ object ChatAdapterUtils {
                     } else {
                         builder.append(" ")
                         builderIndex += 1
+                    }
+                    if (chatMessage.message?.contains("https://", ignoreCase = true) == true) {
+                        builder.setSpan(InlineMediaLayout.Author, authorStart, builderIndex, SPAN_EXCLUSIVE_EXCLUSIVE)
                     }
                 }
                 if (showGifMessages && !chatMessage.gif.isNullOrBlank()) {

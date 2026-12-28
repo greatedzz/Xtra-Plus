@@ -14,8 +14,11 @@ import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.XtraApp
+import com.github.andreyasadchy.xtra.ui.chat.InlineMediaLayout
 import com.github.andreyasadchy.xtra.ui.view.ChatMessageTextView
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
@@ -90,8 +93,13 @@ class ChatImageSizeTest {
         }
     }
 
+    private fun newRow(): ChatMessageTextView {
+        val parent = RecyclerView(context).apply { layoutManager = LinearLayoutManager(context) }
+        return LayoutInflater.from(context).inflate(R.layout.chat_list_item, parent, false) as ChatMessageTextView
+    }
+
     private fun message(name: String, url: String): ChatMessageTextView {
-        val view = LayoutInflater.from(context).inflate(R.layout.chat_list_item, null) as ChatMessageTextView
+        val view = newRow()
         val text = SpannableStringBuilder("$name: ").apply {
             append(url, URLSpan(url), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -101,7 +109,7 @@ class ChatImageSizeTest {
         return view
     }
 
-    private fun ChatMessageTextView.checkLayout(widthDp: Float, expectedHeight: Int, expectedWidth: Int, line: Int) {
+    private fun ChatMessageTextView.checkLayout(widthDp: Float, expectedHeight: Int, expectedWidth: Int?, line: Int) {
         val outerWidth = dp(widthDp) + compoundPaddingLeft + compoundPaddingRight
         measure(MeasureSpec.makeMeasureSpec(outerWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         layout(0, 0, measuredWidth, measuredHeight)
@@ -111,7 +119,9 @@ class ChatImageSizeTest {
         val start = message.getSpanStart(span)
         assertEquals(link.url, text.substring(start, message.getSpanEnd(span)))
         val fm = Paint.FontMetricsInt()
-        assertEquals(expectedWidth, span.getSize(paint, text, start, message.getSpanEnd(span), fm))
+        val actual = span.getSize(paint, text, start, message.getSpanEnd(span), fm)
+        if (expectedWidth != null) assertEquals(expectedWidth, actual)
+        else assertTrue(actual in 1 until ChatImageSize.MEDIUM.maxWidthPx(dp(widthDp)))
         assertEquals(expectedHeight, fm.descent - fm.ascent)
         assertEquals(line, layout.getLineForOffset(start))
         assertEquals(line, layout.getLineForOffset(text.length - 1))
@@ -119,15 +129,63 @@ class ChatImageSizeTest {
     }
 
     @Test @Config(qualifiers = "w400dp-h889dp-xxhdpi")
-    fun mediumUsesRowWidthAndWrapsTheEntireLinkAfterLongNames() {
+    fun mediumStaysBesideShortAndLongNamesAcrossResizes() {
         context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
         val link = "https://tubbo.lol/example.gif"
         val short = message("Alex", link)
         short.checkLayout(360f, dp(170f), (dp(360f) * .62f).toInt(), 0)
         val long = message("LongViewerName123456", link)
-        long.checkLayout(300f, dp(170f), (dp(300f) * .62f).toInt(), 1)
+        long.checkLayout(300f, dp(170f), null, 0)
         long.checkLayout(680f, dp(170f), (dp(680f) * .62f).toInt(), 0)
-        long.checkLayout(250f, dp(170f), (dp(250f) * .62f).toInt(), 1)
+        long.checkLayout(250f, dp(170f), null, 0)
+    }
+
+    @Test @Config(qualifiers = "w400dp-h889dp-xxhdpi")
+    fun mediumKeepsSeveralUrlsByTheNameEvenWithACaptionAndBadges() {
+        context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
+        val view = newRow()
+        val links = listOf("https://tubbo.lol/a.gif", "https://i.imgur.com/b.jpg")
+        val prefix = "First time chatter\n12:40 ★ "
+        val original = SpannableStringBuilder(prefix)
+        original.append("AnExtremelyLongUsernameRepeatedManyTimes: ", InlineMediaLayout.Author, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        original.append("hello from chat ")
+        for (link in links) original.append(link, URLSpan(link), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append(" ")
+        original.append("more text")
+        val raw = original.toString()
+        val row = PreviewRow(view)
+        row.bind(original, true, "0", dp(30f), dp(79.5f), true)
+        view.movementMethod = LinkMovementMethod.getInstance()
+        view.text = original
+        view.measure(MeasureSpec.makeMeasureSpec(dp(260f), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        val message = view.text as Spanned
+        assertEquals(raw, original.toString())
+        assertTrue(message.contains("…"))
+        assertTrue(message.contains("hello from chat"))
+        assertTrue(message.contains("more text"))
+        val urls = message.getSpans(0, message.length, URLSpan::class.java).sortedBy(message::getSpanStart)
+        assertEquals(links, urls.map { it.url })
+        for (link in urls) {
+            assertEquals(1, view.layout.getLineForOffset(message.getSpanStart(link)))
+            assertEquals(1, view.layout.getLineForOffset(message.getSpanEnd(link) - 1))
+        }
+        assertTrue(view.layout.getLineWidth(1) <= view.layout.width + 0.5f)
+        for (size in 140..500 step 12) {
+            view.measure(MeasureSpec.makeMeasureSpec(dp(size.toFloat()), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+            val resized = view.text as Spanned
+            val active = resized.getSpans(0, resized.length, URLSpan::class.java)
+            assertEquals(2, active.size)
+            for (url in active) {
+                val end = resized.getSpanEnd(url)
+                val separator = resized.indexOf(": https://")
+                assertTrue(separator > 0)
+                val authorLine = view.layout.getLineForOffset(separator - 1)
+                assertEquals("media wrapped at ${size}dp", authorLine, view.layout.getLineForOffset(end - 1))
+            }
+        }
+        row.clear()
+        assertNull(view.inlineMedia)
     }
 
     @Test @Config(qualifiers = "w400dp-h889dp-xxxhdpi")

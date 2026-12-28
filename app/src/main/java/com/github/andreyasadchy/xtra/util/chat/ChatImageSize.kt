@@ -19,8 +19,10 @@ internal enum class ChatImageSize(
         return (if (this == COMPACT) minOf(legacyHeightPx, limit) else limit).coerceAtLeast(1)
     }
 
+    fun maxWidthPx(contentWidthPx: Int) = (contentWidthPx * maxWidthFraction).toInt().coerceAtLeast(1)
+
     fun widthPx(contentWidthPx: Int, heightPx: Int): Int {
-        val limit = (contentWidthPx * maxWidthFraction).toInt()
+        val limit = maxWidthPx(contentWidthPx)
         // The original compact span reserved two heights beside the author.
         return (if (this == COMPACT) minOf(heightPx * 2, limit) else limit).coerceAtLeast(1)
     }
