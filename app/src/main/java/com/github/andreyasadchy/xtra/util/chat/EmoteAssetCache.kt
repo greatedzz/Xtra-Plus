@@ -34,6 +34,9 @@ import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.ReentrantReadWriteLock
+import kotlin.concurrent.read
+import kotlin.concurrent.write
 import kotlin.coroutines.resume
 
 internal enum class EmoteCacheSize(val mib: Int) {
@@ -79,13 +82,20 @@ internal class EmoteAssetCache(
     // The disk owner is OkHttp alone. Coil and Glide must not write a second encoded copy.
     private inner class Session(val capacity: EmoteCacheSize, val counters: Counters) {
         val disk = Cache(directory, capacity.bytes)
+        private val access = ReentrantReadWriteLock()
+        @Volatile private var retiring = false
+
         val client = OkHttpClient.Builder()
             .cache(disk)
             .followRedirects(false)
             .callTimeout(25, TimeUnit.SECONDS)
             .addInterceptor { chain ->
-                if (session !== this) throw IOException("Emote cache replaced")
-                val response = chain.proceed(chain.request())
+                // Only worker threads enter this lock. A request created before a resize
+                // must never reach OkHttp's CacheInterceptor with a closed journal.
+                val response = access.read {
+                    if (retiring) throw IOException("Emote cache replaced")
+                    chain.proceed(chain.request())
+                }
                 if (response.code == 200 && response.body.contentType()?.type == "image") {
                     val source = if (response.cacheResponse != null && response.networkResponse == null) "DISK_HIT" else "NETWORK_FETCH"
                     counters.record(source, chain.request().url.toString())
@@ -110,12 +120,15 @@ internal class EmoteAssetCache(
         }
 
         fun retire(clear: Boolean) {
+            retiring = true
             for (base in listOf(client, background)) {
                 base.dispatcher.cancelAll()
                 EmoteProxy.release(base)
             }
             if (imageLoader.isInitialized()) imageLoader.value.shutdown()
-            if (clear) disk.delete() else disk.close()
+            access.write {
+                if (clear) disk.delete() else disk.close()
+            }
         }
     }
 

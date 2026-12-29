@@ -14,6 +14,8 @@ import coil3.request.SuccessResult
 import com.github.andreyasadchy.xtra.XtraApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import org.junit.Assert.*
@@ -56,6 +58,12 @@ class EmoteAssetCacheTest {
                     val path = input.readLine() ?: return@use
                     while (!input.readLine().isNullOrEmpty()) Unit
                     requests.incrementAndGet()
+                    if ("/pending/" in path) {
+                        it.soTimeout = 5000
+                        // No response headers. A cancelled call must close this socket.
+                        try { input.read() } catch (_: java.io.IOException) { }
+                        return@use
+                    }
                     val type = if ("error" in path) "text/html" else "image/png"
                     it.getOutputStream().apply {
                         write(("HTTP/1.1 200 OK\r\nCache-Control: no-store, no-cache\r\nPragma: no-cache\r\n" +
@@ -154,6 +162,24 @@ class EmoteAssetCacheTest {
         }
         assertEquals(1, requests.get())
         assertEquals(1L, cache.usage().hits)
+    }
+
+    @Test fun clearCancelsAnInFlightRequestAndRejectsLateCalls() = server { cache, base, requests, dir ->
+        val stale = cache.newCall(Request.Builder().url("$base/test/1x.png").build())
+        coroutineScope {
+            val pending = async { cache.warm("$base/pending/1x.png") }
+            withTimeout(4000) {
+                while (requests.get() == 0) delay(10)
+                cache.clear()
+                assertFalse(pending.await())
+            }
+        }
+        assertTrue(dir.listFiles().isNullOrEmpty())
+        assertEquals(0L, cache.usage().network)
+        assertTrue(runCatching { stale.execute().close() }.exceptionOrNull() is java.io.IOException)
+        assertTrue(cache.warm("$base/test/1x.png"))
+        assertEquals(2, requests.get())
+        assertEquals(1L, cache.usage().network)
     }
 
     @Test fun errorResponsesAreNotCached() = server { cache, base, requests, _ ->
