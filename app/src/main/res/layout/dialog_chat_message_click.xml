@@ -157,6 +157,15 @@
                 tools:visibility="visible" />
 
             <Button
+                android:id="@+id/copyAndSend"
+                style="?attr/bottomSheetButtonStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/copy_and_send"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <Button
                 android:id="@+id/copyClip"
                 style="?attr/bottomSheetButtonStyle"
                 android:layout_width="match_parent"

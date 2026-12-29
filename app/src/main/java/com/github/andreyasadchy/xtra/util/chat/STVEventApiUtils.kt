@@ -66,7 +66,8 @@ object STVEventApiUtils {
     private fun parseEmote(value: JSONObject?, useWebp: Boolean, channelSet: Boolean): Emote? {
         val objectData = value?.optJSONObject("data")
         return if (objectData != null) {
-            val name = if (!objectData.isNull("name")) objectData.optString("name").takeIf { it.isNotBlank() } else null
+            val name = value.optString("name").takeIf { !value.isNull("name") && it.isNotBlank() }
+                ?: objectData.optString("name").takeIf { !objectData.isNull("name") && it.isNotBlank() }
             val host = objectData.optJSONObject("host")
             if (name != null && host != null) {
                 val template = if (!host.isNull("url")) host.optString("url").takeIf { it.isNotBlank() } else null

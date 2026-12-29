@@ -29,6 +29,7 @@ import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
 
 internal const val DEFAULT_PREVIEW_BYTES = 50L * 1024 * 1024
@@ -146,9 +147,10 @@ internal fun previewClient() = OkHttpClient.Builder()
 internal class PreviewDownloads(
     private val client: Call.Factory,
     private val cacheDir: File? = null,
+    worker: CoroutineContext = Dispatchers.IO,
     private val unlimited: () -> Boolean = { false }
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scope = CoroutineScope(worker + SupervisorJob())
     private class Pending(val transfer: PreviewTransfer, val task: Deferred<PreviewData?>, var readers: Int = 0)
     private val pending = mutableMapOf<String, Pending>()
 
@@ -252,6 +254,13 @@ internal class PreviewDownloads(
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
                             it.code != 200 -> null
+                            Gifyu.isPage(url) -> {
+                                val source = body.source()
+                                val limit = 256L * 1024
+                                source.request(limit)
+                                val head = source.readUtf8(minOf(limit, source.buffer.size))
+                                Gifyu.original(head)?.let { image -> Result(redirect = image) }
+                            }
                             else -> readPreview(body, cacheDir, call, transfer, unlimited)?.let { data -> Result(data = data) }
                         }
                     }

@@ -34,6 +34,7 @@ import com.github.andreyasadchy.xtra.ui.chat.MessageClickedViewModel.Companion.M
 import com.github.andreyasadchy.xtra.ui.common.IntegrityDialog
 import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.github.andreyasadchy.xtra.util.C
+import com.github.andreyasadchy.xtra.util.chat.ChatActions
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.getAlertDialogBuilder
 import com.github.andreyasadchy.xtra.util.prefs
@@ -51,6 +52,7 @@ class MessageClickedDialog : BottomSheetDialogFragment(), IntegrityDialog.Listen
         fun onCreateMessageClickedChatAdapter(): MessageClickedChatAdapter?
         fun onReplyClicked(replyId: String?, userLogin: String?, userName: String?, message: String?)
         fun onCopyMessageClicked(message: String)
+        fun onRepeatMessageClicked(message: String)
         fun onViewProfileClicked(id: String?, login: String?, name: String?, channelImage: String?)
         fun onTranslateMessageClicked(chatMessage: ChatMessage, languageTag: String?)
     }
@@ -231,6 +233,7 @@ class MessageClickedDialog : BottomSheetDialogFragment(), IntegrityDialog.Listen
 
     private fun updateButtons(chatMessage: ChatMessage) {
         with(binding) {
+            copyAndSend.isVisible = false
             if (requireArguments().getBoolean(KEY_MESSAGING) && (!chatMessage.userId.isNullOrBlank() || !chatMessage.userLogin.isNullOrBlank())) {
                 if (!chatMessage.id.isNullOrBlank()) {
                     reply.visibility = View.VISIBLE
@@ -242,6 +245,16 @@ class MessageClickedDialog : BottomSheetDialogFragment(), IntegrityDialog.Listen
                     reply.visibility = View.GONE
                 }
                 if (!chatMessage.message.isNullOrBlank()) {
+                    if (chatMessage.type == ChatMessage.USER_MESSAGE) {
+                        ChatActions.repeatable(chatMessage.message)?.let { text ->
+                            copyAndSend.isVisible = true
+                            copyAndSend.setOnClickListener {
+                                it.isEnabled = false
+                                listener.onRepeatMessageClicked(text)
+                                dismiss()
+                            }
+                        }
+                    }
                     copyMessage.visibility = View.VISIBLE
                     copyMessage.setOnClickListener {
                         listener.onCopyMessageClicked(chatMessage.message)

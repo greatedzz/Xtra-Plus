@@ -3,7 +3,12 @@ package com.github.andreyasadchy.xtra.ui.chat
 import com.github.andreyasadchy.xtra.util.Diagnostics
 import com.github.andreyasadchy.xtra.util.chat.ChatDelivery
 import com.github.andreyasadchy.xtra.util.chat.PreviewLink
-import kotlinx.coroutines.CompletableDeferred
+import com.github.andreyasadchy.xtra.util.chat.EmoteCatalog
+import com.github.andreyasadchy.xtra.util.chat.EmoteSet
+import com.github.andreyasadchy.xtra.util.chat.EmoteSetCache
+import com.github.andreyasadchy.xtra.util.chat.refreshEmoteSet
+import com.github.andreyasadchy.xtra.util.chat.PendingChatMessage
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.CancellationException
 import android.content.ContentResolver
@@ -67,14 +72,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileOutputStream
 import java.util.Timer
 import java.util.concurrent.ConcurrentHashMap
-import java.util.zip.DeflaterOutputStream
-import java.util.zip.InflaterOutputStream
 import kotlin.concurrent.scheduleAtFixedRate
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -102,7 +103,6 @@ class ChatViewModel(
     private var stvEventApiJob: Job? = null
     private var stvUserId: String? = null
     private var stvLastPresenceUpdate: Long? = null
-    private val allEmotes = mutableListOf<String>()
     private var usedRaidId: String? = null
     private var usedPollId: String? = null
     private var pollTimeoutJob: Job? = null
@@ -115,8 +115,15 @@ class ChatViewModel(
     private var chatReplayManagerLocal: ChatReplayManagerLocal? = null
 
     val recentEmotes by lazy { playerRepository.loadRecentEmotesFlow() }
-    val hasRecentEmotes = MutableStateFlow(false)
-    val userEmotes = mutableListOf<Emote>()
+    private var standardTwitch = emptyList<Emote>()
+    internal val menuCatalog = MutableStateFlow(EmoteCatalog(emptyList(), emptyList()))
+
+    private fun refreshMenu() {
+        val snapshot = synchronized(thirdPartyEmotes) { thirdPartyEmotes.toList() }
+        val personal = synchronized(personalEmoteSets) { personalEmoteSets[userSTVEmoteSetId].orEmpty() }
+        menuCatalog.value = EmoteCatalog(snapshot, standardTwitch, personal)
+    }
+
     private var loadedUserEmotes = false
     val localTwitchEmotes = mutableListOf<TwitchEmote>()
     val thirdPartyEmotes = mutableListOf<Emote>()
@@ -155,12 +162,11 @@ class ChatViewModel(
     val hidePoll = MutableStateFlow(false)
     val hidePrediction = MutableStateFlow(false)
 
+    val liveMessages = MutableSharedFlow<ChatMessage>(extraBufferCapacity = 32)
     val newMessage = MutableSharedFlow<Triple<ChatMessage, Int, Int>>()
     val addMessages = MutableSharedFlow<Pair<List<ChatMessage>, Int>>()
     val removeMessages = MutableSharedFlow<Int>()
     val updateUserMessages = MutableSharedFlow<String>()
-    val userEmotesUpdated = MutableSharedFlow<Unit>()
-    val thirdPartyEmotesUpdated = MutableSharedFlow<Unit>()
 
     private var messageLimit = 600
     val chatMessages = mutableListOf<ChatMessage>()
@@ -226,9 +232,6 @@ class ChatViewModel(
         val animateGifs = applicationContext.prefs().getBoolean(C.ANIMATED_EMOTES, true)
         val useWebp = applicationContext.prefs().getBoolean(C.CHAT_USE_WEBP, true)
         val enableIntegrity = applicationContext.prefs().getBoolean(C.ENABLE_INTEGRITY, false)
-        synchronized(thirdPartyEmotes) {
-            thirdPartyEmotes.clear()
-        }
         val saved = savedGlobalBadges
         if (!saved.isNullOrEmpty()) {
             synchronized(globalBadges) {
@@ -259,473 +262,7 @@ class ChatViewModel(
                 }
             }
         }
-        if (applicationContext.prefs().getBoolean(C.CHAT_ENABLE_STV, true)) {
-            val saved = savedGlobalSTVEmotes
-            if (!saved.isNullOrEmpty()) {
-                synchronized(thirdPartyEmotes) {
-                    thirdPartyEmotes.addAll(saved)
-                    thirdPartyEmotes.sortBy { it.source }
-                }
-                if (!reloadMessages.value) {
-                    reloadMessages.value = true
-                }
-                viewModelScope.launch {
-                    thirdPartyEmotesUpdated.emit(Unit)
-                }
-                synchronized(autoCompleteList) {
-                    autoCompleteList.addAll(saved.filter { it !in autoCompleteList })
-                }
-                synchronized(allEmotes) {
-                    allEmotes.addAll(saved.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                }
-            } else {
-                viewModelScope.launch {
-                    val pair = try {
-                        playerRepository.loadGlobalSTVEmoteSetResponse(networkLibrary) to true
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/global.stv").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            decompressedStream.toByteArray().decodeToString() to false
-                        } catch (e: Exception) {
-                            null to false
-                        }
-                    }
-                    val response = pair.first
-                    val online = pair.second
-                    if (response != null) {
-                        try {
-                            val emotes = playerRepository.loadSTVEmoteSet(response, useWebp, true).second
-                            if (emotes.isNotEmpty()) {
-                                savedGlobalSTVEmotes = emotes
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/global.stv").use {
-                                        it.write(compressedBytes)
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-            if (!channelId.isNullOrBlank()) {
-                viewModelScope.launch {
-                    var response: String? = null
-                    var setId: String? = null
-                    var emotes: List<Emote>? = null
-                    var online = false
-                    try {
-                        val userResponse = playerRepository.loadSTVUserResponse(networkLibrary, channelId)
-                        val user = playerRepository.loadSTVUser(userResponse, useWebp)
-                        val userSetId = user.first
-                        val userEmotes = user.second
-                        if (!userEmotes.isNullOrEmpty()) {
-                            response = userResponse
-                            setId = userSetId
-                            emotes = userEmotes
-                            online = true
-                        } else {
-                            if (!userSetId.isNullOrBlank()) {
-                                val emoteSetResponse = playerRepository.loadSTVEmoteSetResponse(networkLibrary, userSetId)
-                                val emoteSet = playerRepository.loadSTVEmoteSet(emoteSetResponse, useWebp, false)
-                                response = emoteSetResponse
-                                setId = userSetId
-                                emotes = emoteSet.second
-                                online = true
-                            }
-                        }
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.stv").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            val savedResponse = decompressedStream.toByteArray().decodeToString()
-                            val user = playerRepository.loadSTVUser(savedResponse, useWebp)
-                            val userEmotes = user.second
-                            if (!userEmotes.isNullOrEmpty()) {
-                                setId = user.first
-                                emotes = userEmotes
-                            } else {
-                                val emoteSet = playerRepository.loadSTVEmoteSet(savedResponse, useWebp, false)
-                                setId = emoteSet.first
-                                emotes = emoteSet.second
-                            }
-                            response = savedResponse
-                            online = false
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                    if (response != null) {
-                        try {
-                            if (!emotes.isNullOrEmpty()) {
-                                channelSTVEmoteSetId = setId
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val files = directory.listFiles()
-                                    if (files != null && files.size >= 100) {
-                                        files.minBy { it.lastModified() }.delete()
-                                    }
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.stv").use {
-                                        it.write(compressedBytes)
-                                    }
-                                } else {
-                                    onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.loaded_cached_stv_emotes)))
-                                }
-                            } else {
-                                if (online) {
-                                    File("${applicationContext.cacheDir}/emote_responses/${channelId}.stv").delete()
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-        }
-        if (applicationContext.prefs().getBoolean(C.CHAT_ENABLE_BTTV, true)) {
-            val saved = savedGlobalBTTVEmotes
-            if (!saved.isNullOrEmpty()) {
-                synchronized(thirdPartyEmotes) {
-                    thirdPartyEmotes.addAll(saved)
-                    thirdPartyEmotes.sortBy { it.source }
-                }
-                if (!reloadMessages.value) {
-                    reloadMessages.value = true
-                }
-                viewModelScope.launch {
-                    thirdPartyEmotesUpdated.emit(Unit)
-                }
-                synchronized(autoCompleteList) {
-                    autoCompleteList.addAll(saved.filter { it !in autoCompleteList })
-                }
-                synchronized(allEmotes) {
-                    allEmotes.addAll(saved.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                }
-            } else {
-                viewModelScope.launch {
-                    val pair = try {
-                        playerRepository.loadGlobalBTTVEmotesResponse(networkLibrary) to true
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/global.bttv").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            decompressedStream.toByteArray().decodeToString() to false
-                        } catch (e: Exception) {
-                            null to false
-                        }
-                    }
-                    val response = pair.first
-                    val online = pair.second
-                    if (response != null) {
-                        try {
-                            val emotes = playerRepository.loadGlobalBTTVEmotes(response, useWebp)
-                            if (emotes.isNotEmpty()) {
-                                savedGlobalBTTVEmotes = emotes
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/global.bttv").use {
-                                        it.write(compressedBytes)
-                                    }
-                                } else {
-                                    onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.loaded_cached_bttv_emotes)))
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-            if (!channelId.isNullOrBlank()) {
-                viewModelScope.launch {
-                    val pair = try {
-                        playerRepository.loadBTTVEmotesResponse(networkLibrary, channelId) to true
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.bttv").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            decompressedStream.toByteArray().decodeToString() to false
-                        } catch (e: Exception) {
-                            null to false
-                        }
-                    }
-                    val response = pair.first
-                    val online = pair.second
-                    if (response != null) {
-                        try {
-                            val emotes = playerRepository.loadBTTVEmotes(response, useWebp)
-                            if (emotes.isNotEmpty()) {
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val files = directory.listFiles()
-                                    if (files != null && files.size >= 100) {
-                                        files.minBy { it.lastModified() }.delete()
-                                    }
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.bttv").use {
-                                        it.write(compressedBytes)
-                                    }
-                                } else {
-                                    onMessage(ChatMessage(systemMsg = ContextCompat.getString(applicationContext, R.string.loaded_cached_ffz_emotes)))
-                                }
-                            } else {
-                                if (online) {
-                                    File("${applicationContext.cacheDir}/emote_responses/${channelId}.bttv").delete()
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-        }
-        if (applicationContext.prefs().getBoolean(C.CHAT_ENABLE_FFZ, true)) {
-            val saved = savedGlobalFFZEmotes
-            if (!saved.isNullOrEmpty()) {
-                synchronized(thirdPartyEmotes) {
-                    thirdPartyEmotes.addAll(saved)
-                    thirdPartyEmotes.sortBy { it.source }
-                }
-                if (!reloadMessages.value) {
-                    reloadMessages.value = true
-                }
-                viewModelScope.launch {
-                    thirdPartyEmotesUpdated.emit(Unit)
-                }
-                synchronized(autoCompleteList) {
-                    autoCompleteList.addAll(saved.filter { it !in autoCompleteList })
-                }
-                synchronized(allEmotes) {
-                    allEmotes.addAll(saved.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                }
-            } else {
-                viewModelScope.launch {
-                    val pair = try {
-                        playerRepository.loadGlobalFFZEmotesResponse(networkLibrary) to true
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/global.ffz").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            decompressedStream.toByteArray().decodeToString() to false
-                        } catch (e: Exception) {
-                            null to false
-                        }
-                    }
-                    val response = pair.first
-                    val online = pair.second
-                    if (response != null) {
-                        try {
-                            val emotes = playerRepository.loadGlobalFFZEmotes(response, useWebp)
-                            if (emotes.isNotEmpty()) {
-                                savedGlobalFFZEmotes = emotes
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/global.ffz").use {
-                                        it.write(compressedBytes)
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-            if (!channelId.isNullOrBlank()) {
-                viewModelScope.launch {
-                    val pair = try {
-                        playerRepository.loadFFZEmotesResponse(networkLibrary, channelId) to true
-                    } catch (e: Exception) {
-                        try {
-                            val compressedBytes = FileInputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.ffz").use {
-                                it.readBytes()
-                            }
-                            val decompressedStream = ByteArrayOutputStream()
-                            InflaterOutputStream(decompressedStream).use {
-                                it.write(compressedBytes)
-                            }
-                            decompressedStream.toByteArray().decodeToString() to false
-                        } catch (e: Exception) {
-                            null to false
-                        }
-                    }
-                    val response = pair.first
-                    val online = pair.second
-                    if (response != null) {
-                        try {
-                            val emotes = playerRepository.loadFFZEmotes(response, useWebp)
-                            if (emotes.isNotEmpty()) {
-                                synchronized(thirdPartyEmotes) {
-                                    thirdPartyEmotes.addAll(emotes)
-                                    thirdPartyEmotes.sortBy { it.source }
-                                }
-                                if (!reloadMessages.value) {
-                                    reloadMessages.value = true
-                                }
-                                thirdPartyEmotesUpdated.emit(Unit)
-                                synchronized(autoCompleteList) {
-                                    autoCompleteList.addAll(emotes.filter { it !in autoCompleteList })
-                                }
-                                synchronized(allEmotes) {
-                                    allEmotes.addAll(emotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                                }
-                                if (online) {
-                                    val directory = File(applicationContext.cacheDir, "emote_responses")
-                                    directory.mkdir()
-                                    val files = directory.listFiles()
-                                    if (files != null && files.size >= 100) {
-                                        files.minBy { it.lastModified() }.delete()
-                                    }
-                                    val compressedStream = ByteArrayOutputStream()
-                                    DeflaterOutputStream(compressedStream).use {
-                                        it.write(response.toByteArray())
-                                    }
-                                    val compressedBytes = compressedStream.toByteArray()
-                                    FileOutputStream("${applicationContext.cacheDir}/emote_responses/${channelId}.ffz").use {
-                                        it.write(compressedBytes)
-                                    }
-                                }
-                            } else {
-                                if (online) {
-                                    File("${applicationContext.cacheDir}/emote_responses/${channelId}.ffz").delete()
-                                }
-                            }
-                        } catch (e: Exception) {
-
-                        }
-                    }
-                }
-            }
-        }
+        loadThirdParty(channelId, networkLibrary, useWebp)
         if (!channelId.isNullOrBlank() || !channelLogin.isNullOrBlank()) {
             viewModelScope.launch {
                 try {
@@ -766,27 +303,104 @@ class ChatViewModel(
         }
     }
 
+    private val setJobs = mutableListOf<Job>()
+    private var setChannel: String? = null
+    private var setGeneration = 0
+
+    private fun syncThirdParty() {
+        val snapshot = synchronized(thirdPartyEmotes) { thirdPartyEmotes.toList() }
+        synchronized(autoCompleteList) {
+            autoCompleteList.removeAll { it is Emote && it.thirdParty }
+            val names = autoCompleteList.filterIsInstance<Emote>().mapTo(hashSetOf()) { it.name }
+            autoCompleteList.addAll(snapshot.filter { names.add(it.name) })
+        }
+        refreshMenu()
+        reloadMessages.value = true
+    }
+
+    private fun loadThirdParty(channelId: String?, network: String?, webp: Boolean) {
+        setJobs.forEach { it.cancel() }
+        setJobs.clear()
+        val generation = ++setGeneration
+        val cache = EmoteSetCache(File(applicationContext.cacheDir, "emote_responses"))
+        val prefs = applicationContext.prefs()
+        val stv = prefs.getBoolean(C.CHAT_ENABLE_STV, true)
+        val bttv = prefs.getBoolean(C.CHAT_ENABLE_BTTV, true)
+        val ffz = prefs.getBoolean(C.CHAT_ENABLE_FFZ, true)
+        val changed = setChannel != channelId
+        setChannel = channelId
+        if (changed || !stv) channelSTVEmoteSetId = null
+        val removed = synchronized(thirdPartyEmotes) {
+            thirdPartyEmotes.removeAll {
+                when (it.source) {
+                    Emote.CHANNEL_STV -> changed || !stv
+                    Emote.CHANNEL_BTTV -> changed || !bttv
+                    Emote.CHANNEL_FFZ -> changed || !ffz
+                    Emote.GLOBAL_STV -> !stv
+                    Emote.GLOBAL_BTTV -> !bttv
+                    Emote.GLOBAL_FFZ -> !ffz
+                    else -> false
+                }
+            }
+        }
+        if (removed) syncThirdParty()
+
+        fun load(source: Int, key: String, fetch: suspend () -> String, decode: suspend (String) -> EmoteSet) {
+            val haveItems = synchronized(thirdPartyEmotes) { thirdPartyEmotes.any { it.source == source } }
+            setJobs += viewModelScope.launch {
+                refreshEmoteSet(cache, key, haveItems, decode, fetch) { set ->
+                    if (generation != setGeneration) return@refreshEmoteSet
+                    if (source == Emote.CHANNEL_STV) channelSTVEmoteSetId = set.id
+                    synchronized(thirdPartyEmotes) {
+                        thirdPartyEmotes.removeAll { it.source == source }
+                        thirdPartyEmotes.addAll(set.items)
+                        thirdPartyEmotes.sortBy { it.source }
+                    }
+                    syncThirdParty()
+                }
+            }
+        }
+
+        with(playerRepository) {
+            if (stv) {
+                load(Emote.GLOBAL_STV, "global.stv", { loadGlobalSTVEmoteSetResponse(network) }) {
+                    EmoteSet(loadSTVEmoteSet(it, webp, true).second)
+                }
+                if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_STV, "$channelId.stv", {
+                    val raw = loadSTVUserResponse(network, channelId)
+                    val (id, items) = loadSTVUser(raw, webp)
+                    if (items.isNullOrEmpty() && !id.isNullOrBlank()) loadSTVEmoteSetResponse(network, id) else raw
+                }) {
+                    // Older cache files may contain either the user envelope or the set itself.
+                    val (id, items) = loadSTVUser(it, webp)
+                    if (!items.isNullOrEmpty()) EmoteSet(items, id)
+                    else loadSTVEmoteSet(it, webp, false).let { (setId, list) -> EmoteSet(list, setId) }
+                }
+            }
+            if (bttv) {
+                load(Emote.GLOBAL_BTTV, "global.bttv", { loadGlobalBTTVEmotesResponse(network) }) {
+                    EmoteSet(loadGlobalBTTVEmotes(it, webp))
+                }
+                if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_BTTV, "$channelId.bttv", { loadBTTVEmotesResponse(network, channelId) }) {
+                    EmoteSet(loadBTTVEmotes(it, webp))
+                }
+            }
+            if (ffz) {
+                load(Emote.GLOBAL_FFZ, "global.ffz", { loadGlobalFFZEmotesResponse(network) }) {
+                    EmoteSet(loadGlobalFFZEmotes(it, webp))
+                }
+                if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_FFZ, "$channelId.ffz", { loadFFZEmotesResponse(network, channelId) }) {
+                    EmoteSet(loadFFZEmotes(it, webp))
+                }
+            }
+        }
+    }
+
     private fun loadUserEmotes(channelId: String?) {
         val saved = savedUserEmotes
         if (!saved.isNullOrEmpty()) {
-            synchronized(userEmotes) {
-                userEmotes.clear()
-                userEmotes.addAll(
-                    saved.sortedByDescending { it.ownerId == channelId }.map {
-                        Emote(
-                            name = it.name,
-                            url1x = it.url1x,
-                            url2x = it.url2x,
-                            url3x = it.url3x,
-                            url4x = it.url4x,
-                            format = it.format
-                        )
-                    }
-                )
-            }
-            viewModelScope.launch {
-                userEmotesUpdated.emit(Unit)
-            }
+            standardTwitch = EmoteCatalog.standardTwitch(saved)
+            refreshMenu()
             synchronized(autoCompleteList) {
                 autoCompleteList.addAll(saved.map {
                     Emote(
@@ -798,9 +412,6 @@ class ChatViewModel(
                         format = it.format
                     )
                 }.filter { it !in autoCompleteList })
-            }
-            synchronized(allEmotes) {
-                allEmotes.addAll(saved.filter { it.name !in allEmotes }.mapNotNull { it.name })
             }
         } else {
             val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
@@ -815,22 +426,8 @@ class ChatViewModel(
                         val emotes = playerRepository.loadUserEmotes(networkLibrary, helixHeaders, gqlHeaders, channelId, accountId, animateGifs, enableIntegrity)
                         if (emotes.isNotEmpty()) {
                             val sorted = emotes.sortedByDescending { it.setId }
-                            synchronized(userEmotes) {
-                                userEmotes.clear()
-                                userEmotes.addAll(
-                                    sorted.sortedByDescending { it.ownerId == channelId }.map {
-                                        Emote(
-                                            name = it.name,
-                                            url1x = it.url1x,
-                                            url2x = it.url2x,
-                                            url3x = it.url3x,
-                                            url4x = it.url4x,
-                                            format = it.format
-                                        )
-                                    }
-                                )
-                            }
-                            userEmotesUpdated.emit(Unit)
+                            standardTwitch = EmoteCatalog.standardTwitch(sorted)
+                            refreshMenu()
                             synchronized(autoCompleteList) {
                                 autoCompleteList.addAll(sorted.map {
                                     Emote(
@@ -843,9 +440,6 @@ class ChatViewModel(
                                     )
                                 }.filter { it !in autoCompleteList })
                             }
-                            synchronized(allEmotes) {
-                                allEmotes.addAll(sorted.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                            }
                             loadedUserEmotes = true
                         }
                     } catch (e: Exception) {
@@ -855,12 +449,6 @@ class ChatViewModel(
                     }
                 }
             }
-        }
-    }
-
-    fun loadRecentEmotes() {
-        viewModelScope.launch {
-            hasRecentEmotes.value = playerRepository.loadRecentEmotes().isNotEmpty()
         }
     }
 
@@ -879,9 +467,6 @@ class ChatViewModel(
 
     fun reloadEmotes(channelId: String?, channelLogin: String?) {
         savedGlobalBadges = null
-        savedGlobalSTVEmotes = null
-        savedGlobalBTTVEmotes = null
-        savedGlobalFFZEmotes = null
         loadEmotes(channelId, channelLogin)
     }
 
@@ -1407,7 +992,7 @@ class ChatViewModel(
             if (emoteSets != null && savedEmoteSets != emoteSets) {
                 savedEmoteSets = emoteSets
                 if (!loadedUserEmotes) {
-                    loadEmoteSets(channelId)
+                    loadEmoteSets()
                 }
             }
         }
@@ -1737,19 +1322,11 @@ class ChatViewModel(
                         val removedEmotes = (result.removed + result.updated.map { it.first }).map { it.name }
                         val newEmotes = result.added + result.updated.map { it.second }
                         synchronized(thirdPartyEmotes) {
-                            thirdPartyEmotes.removeAll { it.name in removedEmotes }
+                            thirdPartyEmotes.removeAll { it.source == Emote.CHANNEL_STV && it.name in removedEmotes }
                             thirdPartyEmotes.addAll(newEmotes)
+                            thirdPartyEmotes.sortBy { it.source }
                         }
-                        if (!reloadMessages.value) {
-                            reloadMessages.value = true
-                        }
-                        viewModelScope.launch {
-                            thirdPartyEmotesUpdated.emit(Unit)
-                        }
-                        synchronized(allEmotes) {
-                            allEmotes.removeAll { it in removedEmotes }
-                            allEmotes.addAll(newEmotes.filter { it.name !in allEmotes }.mapNotNull { it.name })
-                        }
+                        viewModelScope.launch { syncThirdParty() }
                     }
                 } else {
                     if (showPersonalEmotes) {
@@ -1762,7 +1339,7 @@ class ChatViewModel(
                         }
                         if (isLoggedIn && !accountId.isNullOrBlank() && result.setId == userSTVEmoteSetId) {
                             viewModelScope.launch {
-                                thirdPartyEmotesUpdated.emit(Unit)
+                                refreshMenu()
                             }
                         }
                     }
@@ -1868,7 +1445,7 @@ class ChatViewModel(
                             if (isLoggedIn && !accountId.isNullOrBlank() && result.userId == accountId) {
                                 userSTVEmoteSetId = result.setId
                                 viewModelScope.launch {
-                                    thirdPartyEmotesUpdated.emit(Unit)
+                                    refreshMenu()
                                 }
                             }
                         }
@@ -1893,12 +1470,11 @@ class ChatViewModel(
     }
 
     private suspend fun onChatMessage(message: ChatMessage, networkLibrary: String?, isLoggedIn: Boolean, accountId: String?, channelId: String?) {
+        if (isLoggedIn && message.type == ChatMessage.USER_MESSAGE) liveMessages.tryEmit(message)
         onMessage(message)
         addChatter(message.userName)
         if (isLoggedIn && !accountId.isNullOrBlank() && message.userId == accountId) {
-            pendingLink?.let {
-                if (it.channel == channelId && it.text == message.message?.trim()) it.echo.complete(Unit)
-            }
+            pendingMessages.firstOrNull { it.confirm(channelId, message.message) }
             onUpdatePresence(networkLibrary, null, channelId, false)
         }
     }
@@ -1975,7 +1551,7 @@ class ChatViewModel(
         }
     }
 
-    private fun loadEmoteSets(channelId: String?) {
+    private fun loadEmoteSets() {
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
         if (!savedEmoteSets.isNullOrEmpty() && !helixHeaders[C.HEADER_CLIENT_ID].isNullOrBlank() && !helixHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
             viewModelScope.launch {
@@ -1989,22 +1565,8 @@ class ChatViewModel(
                     if (emotes.isNotEmpty()) {
                         val sorted = emotes.sortedByDescending { it.setId }
                         savedUserEmotes = sorted
-                        synchronized(userEmotes) {
-                            userEmotes.clear()
-                            userEmotes.addAll(
-                                sorted.sortedByDescending { it.ownerId == channelId }.map {
-                                    Emote(
-                                        name = it.name,
-                                        url1x = it.url1x,
-                                        url2x = it.url2x,
-                                        url3x = it.url3x,
-                                        url4x = it.url4x,
-                                        format = it.format
-                                    )
-                                }
-                            )
-                        }
-                        userEmotesUpdated.emit(Unit)
+                        standardTwitch = EmoteCatalog.standardTwitch(sorted)
+                        refreshMenu()
                         synchronized(autoCompleteList) {
                             autoCompleteList.addAll(sorted.map {
                                 Emote(
@@ -2016,9 +1578,6 @@ class ChatViewModel(
                                     format = it.format
                                 )
                             }.filter { it !in autoCompleteList })
-                        }
-                        synchronized(allEmotes) {
-                            allEmotes.addAll(sorted.filter { it.name !in allEmotes }.mapNotNull { it.name })
                         }
                     }
                 } catch (e: Exception) {
@@ -2045,21 +1604,22 @@ class ChatViewModel(
     }
 
     val sendFeedback = MutableStateFlow<Int?>(null)
-    private class PendingLink(val channel: String?, val text: String) {
-        val echo = CompletableDeferred<Unit>()
-    }
-    @Volatile private var pendingLink: PendingLink? = null
+    private val pendingMessages = CopyOnWriteArrayList<PendingChatMessage>()
+    private var sendingLink = false
 
     fun send(message: String, replyId: String?, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, channelLogin: String?, useApiCommands: Boolean, useApiChatMessages: Boolean, enableIntegrity: Boolean, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
             val command = replyId == null && message.startsWith("/")
             val track = PreviewLink.trackSend(message, replyId)
-            if (track && pendingLink != null) {
+            if (track && sendingLink) {
                 onComplete(false)
                 return@launch
             }
-            val ticket = if (track) PendingLink(channelId, message) else null
-            if (ticket != null) pendingLink = ticket
+            val names = if (command) emptyList() else menuCatalog.value.used(message)
+            val ticket = if (track || names.isNotEmpty()) PendingChatMessage(channelId, message) else null
+            if (track) sendingLink = true
+            if (ticket != null) pendingMessages.add(ticket)
+            var delivery: ChatDelivery? = null
             sendFeedback.value = if (track) R.string.plus_sending else null
             val completed = try {
                 when {
@@ -2073,12 +1633,13 @@ class ChatViewModel(
                     }
                     else -> {
                         val result = sendMessage(message, networkLibrary, gqlHeaders, helixHeaders, accountId, channelId, useApiChatMessages, enableIntegrity, replyId)
-                        if (ticket == null || !result.submitted && result != ChatDelivery.UNCONFIRMED) {
+                        delivery = result
+                        if (!track || ticket == null || !result.submitted && result != ChatDelivery.UNCONFIRMED) {
                             result.submitted
                         } else {
                             // The read connection may see our own message before the HTTP response.
                             sendFeedback.value = R.string.plus_wait_echo
-                            val seen = withTimeoutOrNull(8_000) { ticket.echo.await() } != null
+                            val seen = ticket.recordable(result, trackedLink = true)
                             Diagnostics.record(if (seen) Diagnostics.Event.SEND_ECHO else Diagnostics.Event.SEND_NO_ECHO)
                             sendFeedback.value = if (seen) null else R.string.plus_no_echo
                             seen
@@ -2091,9 +1652,19 @@ class ChatViewModel(
                 reportDelivery(ChatDelivery.UNCONFIRMED)
                 false
             } finally {
-                if (ticket != null) pendingLink = null
+                if (track) sendingLink = false
+                if (ticket != null && delivery == null) pendingMessages.remove(ticket)
             }
-            onComplete(completed)
+            try {
+                onComplete(completed)
+                val result = delivery ?: return@launch
+                if (ticket == null || names.isEmpty()) return@launch
+                // Socket writes must not block editing or populate history before a self echo.
+                val confirmed = if (track) completed else ticket.recordable(result, trackedLink = false)
+                if (confirmed) saveRecent(names)
+            } finally {
+                if (ticket != null) pendingMessages.remove(ticket)
+            }
         }
     }
 
@@ -2145,28 +1716,17 @@ class ChatViewModel(
         }
         reportDelivery(result)
         if (result == ChatDelivery.INTEGRITY && enableIntegrity) integrity.emit("refresh")
-        if (result.submitted) viewModelScope.launch {
-            try {
-                saveRecent(message)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // A local history error must never cause a duplicate send.
-            }
-        }
         return result
     }
 
-    private suspend fun saveRecent(message: CharSequence) {
-        val usedEmotes = hashSetOf<RecentEmote>()
-        val currentTime = System.currentTimeMillis()
-        synchronized(allEmotes) {
-            message.split(' ').forEach { word ->
-                allEmotes.find { it == word }?.let { usedEmotes.add(RecentEmote(word, currentTime)) }
-            }
-        }
-        if (usedEmotes.isNotEmpty()) {
-            playerRepository.insertRecentEmotes(usedEmotes)
+    private suspend fun saveRecent(names: List<String>) {
+        try {
+            val now = System.currentTimeMillis()
+            playerRepository.insertRecentEmotes(names.map { RecentEmote(it, now) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // A local history error must never cause a duplicate send.
         }
     }
 
@@ -3321,9 +2881,6 @@ class ChatViewModel(
         private var savedEmoteSets: List<String>? = null
         private var savedUserEmotes: List<TwitchEmote>? = null
         private var savedGlobalBadges: List<TwitchBadge>? = null
-        private var savedGlobalSTVEmotes: List<Emote>? = null
-        private var savedGlobalBTTVEmotes: List<Emote>? = null
-        private var savedGlobalFFZEmotes: List<Emote>? = null
 
         val ChatViewModelFactory = viewModelFactory {
             initializer {

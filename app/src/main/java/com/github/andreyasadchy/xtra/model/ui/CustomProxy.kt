@@ -8,7 +8,7 @@ class CustomProxy(
     var url: String? = null,
     var addQueryParams: Boolean = true,
     var position: Int,
-    var enabled: Boolean = true,
+    var enabled: Boolean = false,
 ) {
     @PrimaryKey(autoGenerate = true)
     var id = 0

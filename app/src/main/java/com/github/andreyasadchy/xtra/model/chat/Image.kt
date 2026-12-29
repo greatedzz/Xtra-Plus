@@ -14,6 +14,8 @@ class Image(
     var start: Int,
     var end: Int,
 ) {
+    internal var effects: List<String> = emptyList()
+
     companion object {
         const val IMAGE_SIZE_EMOTE = "emote"
         const val IMAGE_SIZE_BADGE = "badge"

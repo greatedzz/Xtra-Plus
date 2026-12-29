@@ -142,7 +142,8 @@ internal class PreviewRow @JvmOverloads constructor(
             val end = text.getSpanEnd(span)
             val link = PreviewLink.parse(text.substring(start, end)) ?: continue
             val preset = if (link.emote) null else ChatImageSize.read(view.context)
-            val height = preset?.heightPx(view.resources.displayMetrics.density, gifSize) ?: emoteSize.coerceAtLeast(1)
+            val height = preset?.heightPx(view.resources.displayMetrics.density, gifSize)
+                ?: emoteSize.coerceAtLeast(1) * (if (link.sevenTV) 3 else 1)
             val preview = PreviewSpan(view, store, link, preset, height, library, animate)
             // Preserve the URLSpan and all original offsets, including adjacent Twitch emotes.
             text.setSpan(preview, start, end, SPAN_EXCLUSIVE_EXCLUSIVE)

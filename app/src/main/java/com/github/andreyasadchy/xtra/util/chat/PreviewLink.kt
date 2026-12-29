@@ -4,6 +4,8 @@ import java.net.URI
 import java.net.URISyntaxException
 
 internal data class PreviewLink(val sources: List<String>, val emote: Boolean) {
+    val sevenTV: Boolean get() = emote && URI(sources.first()).host.equals("cdn.7tv.app", true)
+
     companion object {
         private val hosts = setOf(
             "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co",
@@ -48,7 +50,7 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean) {
                 val normalized = if (id.length == 26) id.uppercase() else id.lowercase()
                 return PreviewLink((3 downTo 1).map { "https://cdn.7tv.app/emote/$normalized/${it}x.webp" }, true)
             }
-            if (host !in hosts && !media.matches(host)) return null
+            if (host !in hosts && !media.matches(host) && !Gifyu.accepts(host, uri.rawPath)) return null
             if (host.endsWith(".giphy.com")) {
                 giphyFile.matchEntire(uri.rawPath)?.let {
                     val short = "https://media.giphy.com/media/${it.groupValues[1]}/giphy.gif"

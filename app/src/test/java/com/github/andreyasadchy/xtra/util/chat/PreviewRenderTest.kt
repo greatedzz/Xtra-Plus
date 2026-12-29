@@ -144,12 +144,13 @@ class PreviewRenderTest : LifecycleOwner {
                 val path = when {
                     host == "static-cdn.jtvnw.net" -> "emoticons/v2/$id"
                     host.startsWith("cdn.") -> "emote/$id/3x.webp"
+                    "gifyu." in host -> "images/$id.${formats[format]}"
                     "7tv." in host -> "emotes/$id"
                     else -> "$id.${formats[format]}"
                 }
                 val url = "https://$host/$path"
                 PreviewLink.parse(url)!!.sources.forEach { sources[it] = format }
-                Row(store, url, mode, animate, (wave * 21 + i) % 150) to format
+                Row(store, url, mode, animate, (wave * PreviewFixtures.hosts.size + i) % 150) to format
             }
             await { rows.none { it.first.preview.busy } }
             for ((row, format) in rows) {

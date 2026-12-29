@@ -91,6 +91,48 @@
     <string name="copy_message">Копировать сообщение</string>
     <string name="view_profile">Открыть профиль</string>
     <string name="chat">Чат</string>
+    <string name="copy_and_send">Скопировать и отправить</string>
+    <string name="mention_sound">Звук упоминания</string>
+    <string name="mention_choose">Выбрать аудиофайл</string>
+    <string name="mention_play">Прослушать</string>
+    <string name="mention_error">Не удалось открыть аудиофайл</string>
+    <string name="mention_enabled">Включён для @упоминаний и ответов · до 3 секунд</string>
+    <string name="chat_prefetch_emotes">Предзагрузка смайлов канала</string>
+    <string name="chat_prefetch_emotes_summary">По безлимитному Wi-Fi сохраняет в кеш до 80 смайлов 7TV и BetterTTV, пока открыт чат. В первую очередь недавние.</string>
+    <string name="effect_reset">Сбросить</string>
+    <string name="effect_select">Выбери смайл или поставь курсор после него</string>
+    <string name="effect_status">%1$s · выбрано %2$d</string>
+    <string-array name="effect_names">
+        <item>Шире</item>
+        <item>Вдвое шире</item>
+        <item>Зеркально</item>
+        <item>Вверх ногами</item>
+        <item>Без отступа</item>
+        <item>Проклятый</item>
+        <item>Влево</item>
+        <item>Вправо</item>
+        <item>Вечеринка</item>
+        <item>Тряска</item>
+        <item>Вращение</item>
+        <item>Радуга</item>
+        <item>Гипер</item>
+        <item>Покачивание</item>
+        <item>Прыжки</item>
+        <item>Скольжение</item>
+        <item>Приход</item>
+        <item>Уход</item>
+    </string-array>
+    <string name="emote_menu_title">Смайлики</string>
+    <string name="emote_menu_effects">Эффекты</string>
+    <string name="emote_menu_search">Поиск смайликов</string>
+    <string name="emote_menu_backspace">Удалить последнее слово</string>
+    <string name="emote_menu_channel">Канал</string>
+    <string name="emote_menu_name">%1$s · Канал %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Здесь появятся отправленные смайлы</string>
+    <string name="emote_menu_empty">Нет доступных смайлов</string>
+    <string name="emote_menu_no_match">Ничего не найдено</string>
+    <string name="emote_menu_clear">Очистить поиск</string>
     <string name="recent_emotes">Недавние</string>
     <string name="notification_playback_channel_title">Воспроизведение</string>
     <string name="channels">Каналы</string>

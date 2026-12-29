@@ -111,6 +111,48 @@
     <string name="copy_message">Copy message</string>
     <string name="view_profile">View profile</string>
     <string name="chat">Chat</string>
+    <string name="copy_and_send">Copy and send</string>
+    <string name="mention_sound">Mention sound</string>
+    <string name="mention_choose">Choose audio file</string>
+    <string name="mention_play">Play sound</string>
+    <string name="mention_error">Unavailable audio file</string>
+    <string name="mention_enabled">Enabled for @mentions and replies · up to 3 seconds</string>
+    <string name="chat_prefetch_emotes">Preload channel emotes</string>
+    <string name="chat_prefetch_emotes_summary">On unmetered Wi-Fi, cache up to 80 recent and channel emotes from 7TV and BetterTTV while chat is open.</string>
+    <string name="effect_reset">Reset</string>
+    <string name="effect_select">Select an emote or move the cursor after it</string>
+    <string name="effect_status">%1$s · %2$d selected</string>
+    <string-array name="effect_names">
+        <item>Wider</item>
+        <item>Double width</item>
+        <item>Mirror</item>
+        <item>Flip upside down</item>
+        <item>Tight spacing</item>
+        <item>Cursed</item>
+        <item>Rotate left</item>
+        <item>Rotate right</item>
+        <item>Party</item>
+        <item>Shake</item>
+        <item>Spin</item>
+        <item>Rainbow</item>
+        <item>Hyper</item>
+        <item>Jam</item>
+        <item>Bounce</item>
+        <item>Slide</item>
+        <item>Arrive</item>
+        <item>Leave</item>
+    </string-array>
+    <string name="emote_menu_title">Emotes</string>
+    <string name="emote_menu_effects">Effects</string>
+    <string name="emote_menu_search">Search emotes</string>
+    <string name="emote_menu_backspace">Delete last word</string>
+    <string name="emote_menu_channel">Channel</string>
+    <string name="emote_menu_name">%1$s · Channel %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Sent emotes will appear here</string>
+    <string name="emote_menu_empty">No emotes available</string>
+    <string name="emote_menu_no_match">No matches</string>
+    <string name="emote_menu_clear">Clear search</string>
     <string name="recent_emotes">Recent</string>
     <string name="notification_playback_channel_title">Playback</string>
     <string name="channels">Channels</string>

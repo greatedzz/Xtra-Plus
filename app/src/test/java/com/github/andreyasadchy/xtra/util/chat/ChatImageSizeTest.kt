@@ -192,7 +192,9 @@ class ChatImageSizeTest {
     fun compactByDefaultAndEmotesStayIndependent() {
         message("Alex", "https://i.imgur.com/test.png").checkLayout(400f, dp(79.5f), dp(159f), 0)
         context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
-        message("Alex", "https://cdn.7tv.app/emote/abc/3x.webp").checkLayout(300f, dp(30f), dp(30f), 0)
+        message("Alex", "https://cdn.7tv.app/emote/abc/3x.webp").checkLayout(300f, dp(90f), dp(90f), 0)
+        message("Alex", "https://7tv.app/emotes/01FHPDFPMG000DWASEV07BSCYM").checkLayout(300f, dp(90f), dp(90f), 0)
+        message("Alex", "https://cdn.betterttv.net/emote/abc/3x.webp").checkLayout(300f, dp(30f), dp(30f), 0)
         message("Alex", "https://i.imgur.com/test.png").checkLayout(300f, dp(170f), (dp(300f) * .62f).toInt(), 0)
     }
 }

@@ -506,6 +506,17 @@ object ChatAdapterUtils {
                 }
             } else null
             for (value in split) {
+                if (previousImage != null && value in Effect.codes) {
+                    // The base and its zero-width overlays share a single span. Only strip
+                    // a recognized code immediately following that span or its chain.
+                    val base = images.last()
+                    if (base.effects.size < Effect.codes.size) {
+                        base.effects = base.effects + value
+                        builder.delete(builderIndex - 1, builderIndex + value.length)
+                        twitchEmotes?.forEach { it.begin -= value.length + 1; it.end -= value.length + 1 }
+                        continue
+                    }
+                }
                 if (chatMessage.bits != null) {
                     val bitsCount = value.takeLastWhile { it.isDigit() }
                     val bitsName = value.substringBeforeLast(bitsCount)
@@ -747,7 +758,7 @@ object ChatAdapterUtils {
                                             }
 
                                             override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-                                                itemView.postDelayed(what, `when`)
+                                                itemView.postDelayed(what, (`when` - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
                                             }
                                         }
                                         (result as Animatable).start()
@@ -793,7 +804,7 @@ object ChatAdapterUtils {
                                     }
 
                                     override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-                                        itemView.postDelayed(what, `when`)
+                                        itemView.postDelayed(what, (`when` - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
                                     }
                                 }
                                 (resource as Animatable).start()
@@ -849,7 +860,7 @@ object ChatAdapterUtils {
                         }
 
                         override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-                            itemView.postDelayed(what, `when`)
+                            itemView.postDelayed(what, (`when` - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
                         }
                     }
                     (result as Animatable).start()
@@ -858,7 +869,7 @@ object ChatAdapterUtils {
                     val drawables = arrayOf(result)
                     nextOverlayEmote(imageLibrary, fragment, drawables, image.overlayEmote!!, image, itemView, bind, builder, translated, emoteSize, emoteQuality, animateGifs, enableOverlayEmotes, chatMessage, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, hideErrors)
                 } else {
-                    builder.setSpan(CenteredImageSpan(result), image.start, image.end, SPAN_EXCLUSIVE_EXCLUSIVE)
+                    builder.setSpan(CenteredImageSpan(result, image.effects, itemView, animateGifs), image.start, image.end, SPAN_EXCLUSIVE_EXCLUSIVE)
                     if (!translated && chatMessage.translatedMessage != null) {
                         addTranslation(chatMessage, builder, builder.length, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, hideErrors)
                     }
@@ -888,7 +899,7 @@ object ChatAdapterUtils {
                     }
 
                     override fun scheduleDrawable(who: Drawable, what: Runnable, `when`: Long) {
-                        itemView.postDelayed(what, `when`)
+                        itemView.postDelayed(what, (`when` - android.os.SystemClock.uptimeMillis()).coerceAtLeast(0L))
                     }
                 }
                 (result as Animatable).start()
@@ -901,7 +912,7 @@ object ChatAdapterUtils {
                 val width = array.maxOf { it.bounds.right }
                 val height = array.maxOf { it.bounds.bottom }
                 layer.setBounds(0, 0, width, height)
-                builder.setSpan(CenteredImageSpan(layer), bottomImage.start, bottomImage.end, SPAN_EXCLUSIVE_EXCLUSIVE)
+                builder.setSpan(CenteredImageSpan(layer, bottomImage.effects, itemView, animateGifs), bottomImage.start, bottomImage.end, SPAN_EXCLUSIVE_EXCLUSIVE)
                 if (!translated && chatMessage.translatedMessage != null) {
                     addTranslation(chatMessage, builder, builder.length, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, hideErrors)
                 }

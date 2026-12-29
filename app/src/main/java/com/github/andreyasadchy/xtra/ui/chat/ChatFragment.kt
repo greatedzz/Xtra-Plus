@@ -21,10 +21,12 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import com.github.andreyasadchy.xtra.util.chat.ChatImageSize
+import com.github.andreyasadchy.xtra.util.chat.ChatActions
+import com.github.andreyasadchy.xtra.util.chat.MentionSound
+import com.github.andreyasadchy.xtra.util.chat.EmotePrefetch
 import com.github.andreyasadchy.xtra.util.chat.PreviewLink
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.addTextChangedListener
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -32,7 +34,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.viewpager2.adapter.FragmentStateAdapter
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.crossfade
@@ -55,10 +56,8 @@ import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.chat.installGifPaste
 import com.github.andreyasadchy.xtra.util.getAlertDialogBuilder
 import com.github.andreyasadchy.xtra.util.prefs
-import com.github.andreyasadchy.xtra.util.reduceDragSensitivity
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import com.google.android.material.color.MaterialColors
-import com.google.android.material.tabs.TabLayoutMediator
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentifier
 import com.google.mlkit.nl.translate.TranslateLanguage
@@ -82,7 +81,6 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
 
     private var isChatTouched = false
     private var showChatStatus = false
-    private var hasRecentEmotes = false
     private var messagingEnabled = false
 
     private var autoCompleteAdapter: AutoCompleteAdapter<Any>? = null
@@ -234,23 +232,34 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                             it.visibility = View.GONE
                         }
                     }
+                    if (isLive) {
+                        val warmer = EmotePrefetch(requireContext().applicationContext)
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                                warmer.run(viewModel.menuCatalog, viewModel.recentEmotes)
+                            }
+                        }
+                    }
                     if (enableMessaging) {
+                        val sound = MentionSound(requireContext().applicationContext)
+                        val accountId = requireContext().tokenPrefs().getString(C.USER_ID, null)
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                try {
+                                    viewModel.liveMessages.collect { message ->
+                                        if (ChatActions.addressedTo(message, accountLogin.orEmpty(), accountId)) sound.play()
+                                    }
+                                } finally {
+                                    sound.stop()
+                                }
+                            }
+                        }
                         sendStatus.setOnClickListener { viewModel.sendFeedback.value = null }
                         viewLifecycleOwner.lifecycleScope.launch {
                             repeatOnLifecycle(Lifecycle.State.STARTED) {
                                 viewModel.sendFeedback.collect { code ->
                                     sendStatus.isVisible = code != null
                                     if (code != null) sendStatus.setText(code)
-                                }
-                            }
-                        }
-                        viewModel.loadRecentEmotes()
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.hasRecentEmotes.collectLatest {
-                                    if (it) {
-                                        hasRecentEmotes = true
-                                    }
                                 }
                             }
                         }
@@ -300,32 +309,17 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         } else {
                             messageView.visibility = View.VISIBLE
                         }
-                        viewPager.adapter = object : FragmentStateAdapter(this@ChatFragment) {
-                            override fun getItemCount(): Int = 3
-
-                            override fun createFragment(position: Int): Fragment {
-                                return EmotesFragment.newInstance(position)
-                            }
-                        }
-                        viewPager.offscreenPageLimit = 2
-                        viewPager.reduceDragSensitivity()
-                        TabLayoutMediator(tabLayout, viewPager) { tab, position ->
-                            tab.text = when (position) {
-                                0 -> getString(R.string.recent_emotes)
-                                1 -> "Twitch"
-                                else -> "7TV/BTTV/FFZ"
-                            }
-                        }.attach()
                         emotes.setOnClickListener {
-                            //TODO add animation
-                            if (emoteMenu.isGone) {
-                                if (!hasRecentEmotes && viewPager.currentItem == 0) {
-                                    viewPager.setCurrentItem(1, false)
-                                }
-                                toggleEmoteMenu(true)
-                            } else {
-                                toggleEmoteMenu(false)
+                            if (emoteMenu.isGone && childFragmentManager.findFragmentById(R.id.emoteMenu) == null) {
+                                val name = args.getString(KEY_CHANNEL_NAME)?.takeIf { it.isNotBlank() } ?: channelLogin
+                                childFragmentManager.beginTransaction()
+                                    .add(R.id.emoteMenu, EmotesFragment.newInstance(name))
+                                    .commitNow()
                             }
+                            toggleEmoteMenu(emoteMenu.isGone)
+                        }
+                        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                            resizeMenu()
                         }
                         messagingEnabled = true
                     }
@@ -944,12 +938,28 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
 
     fun emoteMenuIsVisible() = binding.emoteMenu.isVisible
 
+    private fun resizeMenu() {
+        val ui = _binding ?: return
+        if (!ui.emoteMenu.isVisible || ui.root.height == 0) return
+        val available = ui.root.height - ui.messageView.height - (if (ui.replyView.isVisible) ui.replyView.height else 0) -
+                (if (ui.sendStatus.isVisible) ui.sendStatus.height else 0)
+        val height = minOf((360 * resources.displayMetrics.density).roundToInt(), available.coerceAtLeast(0))
+        if (ui.emoteMenu.layoutParams.height != height) {
+            ui.emoteMenu.layoutParams = ui.emoteMenu.layoutParams.apply { this.height = height }
+        }
+    }
+
     fun toggleEmoteMenu(enable: Boolean) {
         if (enable) {
-            binding.emoteMenu.visibility = View.VISIBLE
-        } else {
-            binding.emoteMenu.visibility = View.GONE
+            binding.editText.dismissDropDown()
+            binding.editText.clearFocus()
+            (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
+                .hideSoftInputFromWindow(binding.root.windowToken, 0)
+        } else if (binding.emoteMenu.isVisible) {
+            (childFragmentManager.findFragmentById(R.id.emoteMenu) as? EmotesFragment)?.closeSearch()
         }
+        binding.emoteMenu.isVisible = enable
+        if (enable) resizeMenu()
         toggleBackPressedCallback(enable)
     }
 
@@ -962,13 +972,25 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     }
 
     fun appendEmote(emote: Emote) {
-        binding.editText.text.append(emote.name).append(' ')
+        val name = emote.name ?: return
+        with(binding.editText) {
+            if (text.isNotEmpty() && !text.last().isWhitespace()) text.append(' ')
+            text.append(name).append(' ')
+            setSelection(length())
+            dismissDropDown()
+        }
     }
 
-    private fun sendMessage(replyId: String? = null): Boolean {
+    internal val messageInput get() = binding.editText
+
+    fun deleteLastToken() {
+        binding.clear.performClick()
+    }
+
+    private fun sendMessage(replyId: String? = null, repeatText: String? = null): Boolean {
         val original = binding
         with(original) {
-            val text = editText.text.toString().trim()
+            val text = repeatText ?: editText.text.toString().trim()
             if (text.isEmpty() || !send.isEnabled) return false
             val track = PreviewLink.trackSend(text, replyId)
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editText.windowToken, 0)
@@ -979,7 +1001,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 replyView.visibility = View.GONE
                 send.setOnClickListener { sendMessage() }
             }
-            if (track) send.isEnabled = false else clearDraft()
+            if (track || repeatText != null) send.isEnabled = false else clearDraft()
             viewModel.send(
                 message = text,
                 replyId = replyId,
@@ -993,9 +1015,9 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 useApiChatMessages = requireContext().prefs().getBoolean(C.DEBUG_API_CHAT_MESSAGES, true),
                 enableIntegrity = requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
             ) { success ->
-                if (track && _binding === original) {
+                if ((track || repeatText != null) && _binding === original) {
                     send.isEnabled = true
-                    if (success && editText.text.toString().trim() == text) clearDraft()
+                    if (repeatText == null && success && editText.text.toString().trim() == text) clearDraft()
                 }
             }
             val lastIndex = synchronized(viewModel.chatMessages) { viewModel.chatMessages.lastIndex }
@@ -1040,6 +1062,12 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                 WindowCompat.getInsetsController(this@ChatFragment.requireActivity().window, this).show(WindowInsetsCompat.Type.ime())
             }
         }
+    }
+
+    override fun onRepeatMessageClicked(message: String) {
+        if (_binding == null || !messagingEnabled) return
+        val text = ChatActions.repeatable(message) ?: return
+        sendMessage(repeatText = text)
     }
 
     override fun onCopyMessageClicked(message: String) {

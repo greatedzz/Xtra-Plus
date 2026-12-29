@@ -39,7 +39,9 @@ class PreviewLoadTest {
                 active.decrementAndGet()
             }
         }.build()
-        val store = PreviewDownloads(client)
+        // Use the same event loop for the 100 ms debounce and immediate recycle.
+        // An unrelated GC pause on the test thread must not advance the IO worker alone.
+        val store = PreviewDownloads(client, worker = coroutineContext)
         withTimeout(15_000) {
             repeat(500) { i ->
                 val row = async(start = CoroutineStart.UNDISPATCHED) { store.get("https://i.ibb.co/skip-$i") }
@@ -92,6 +94,7 @@ class PreviewLoadTest {
                     val path = when {
                         host.endsWith(".giphy.com") -> "media/v1.test/$id/giphy.gif"
                         host.startsWith("cdn.") -> "emote/$id/3x.webp"
+                        "gifyu." in host -> "images/$id.gif"
                         "7tv." in host -> "emotes/" + id.padStart(24, 'a')
                         else -> "$id.gif"
                     }
@@ -118,7 +121,7 @@ internal object PreviewFixtures {
             "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co", "i.postimg.cc",
             "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com", "static-cdn.jtvnw.net",
             "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
-            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io")
+            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io", "s13.gifyu.com", "i.gifyu.com")
     // Tiny local FFmpeg test patterns, including two-frame GIF and WebP.
     val samples = PreviewFixtures::class.java.getResourceAsStream("/preview-fixtures.txt")!!.bufferedReader().useLines { lines ->
             lines.map { java.util.Base64.getDecoder().decode(it.substringAfter(' ')) }.toList()

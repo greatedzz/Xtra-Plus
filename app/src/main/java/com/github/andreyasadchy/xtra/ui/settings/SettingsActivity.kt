@@ -68,6 +68,7 @@ import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
 import com.github.andreyasadchy.xtra.util.applyTheme
 import com.github.andreyasadchy.xtra.util.getAlertDialogBuilder
+import com.github.andreyasadchy.xtra.util.chat.MentionSound
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import com.google.android.material.appbar.AppBarLayout
@@ -921,8 +922,65 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     class ChatSettingsFragment : MaterialPreferenceFragment() {
+        private var sound: MentionSound? = null
+        private val chooseAudio = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@registerForActivityResult
+            val resolver = requireContext().contentResolver
+            try {
+                require(uri.scheme == "content" && resolver.getType(uri)?.startsWith("audio/") == true)
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                changeAudio(uri.toString())
+                playAudio()
+            } catch (_: Exception) {
+                Toast.makeText(requireContext(), R.string.mention_error, Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        private fun changeAudio(value: String?) {
+            sound?.stop()
+            val prefs = requireContext().tokenPrefs()
+            val previous = prefs.getString(MentionSound.KEY, null)
+            prefs.edit { putString(MentionSound.KEY, value) }
+            if (previous != null && previous != value) {
+                runCatching { requireContext().contentResolver.releasePersistableUriPermission(
+                    previous.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            }
+            findPreference<Preference>(MentionSound.KEY)?.setSummary(if (value == null) R.string.disabled else R.string.mention_enabled)
+        }
+
+        private fun playAudio() {
+            sound?.stop()
+            sound = MentionSound(requireContext().applicationContext).also { it.play() }
+        }
+
+        override fun onStop() {
+            sound?.stop()
+            super.onStop()
+        }
+
         override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
             setPreferencesFromResource(R.xml.chat_preferences, rootKey)
+            findPreference<Preference>(MentionSound.KEY)?.apply {
+                val prefs = requireContext().tokenPrefs()
+                setSummary(if (prefs.contains(MentionSound.KEY)) R.string.mention_enabled else R.string.disabled)
+                setOnPreferenceClickListener {
+                    val options = mutableListOf(R.string.mention_choose)
+                    if (prefs.contains(MentionSound.KEY)) options.addAll(listOf(R.string.mention_play, R.string.disabled))
+                    requireActivity().getAlertDialogBuilder().setTitle(R.string.mention_sound)
+                        .setItems(options.map { getString(it) }.toTypedArray()) { _, index ->
+                            when (options[index]) {
+                                R.string.mention_choose -> try {
+                                    chooseAudio.launch(arrayOf("audio/*"))
+                                } catch (_: ActivityNotFoundException) {
+                                    Toast.makeText(requireContext(), R.string.mention_error, Toast.LENGTH_SHORT).show()
+                                }
+                                R.string.mention_play -> playAudio()
+                                else -> changeAudio(null)
+                            }
+                        }.show()
+                    true
+                }
+            }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
                 findPreference<ListPreference>(C.CHAT_IMAGE_LIBRARY)?.apply {
                     setEntries(R.array.imageLibraryEntriesNoWebp)

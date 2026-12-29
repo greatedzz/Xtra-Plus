@@ -1,6 +1,12 @@
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
+    <Preference
+        android:key="chat_mention_sound"
+        android:title="@string/mention_sound"
+        android:summary="@string/disabled"
+        app:iconSpaceReserved="false" />
+
     <SwitchPreferenceCompat
         android:defaultValue="false"
         android:key="chat_boldnames"
@@ -294,6 +300,13 @@
         android:title="@string/stv_live_updates"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="chat_prefetch_emotes"
+        android:title="@string/chat_prefetch_emotes"
+        android:summary="@string/chat_prefetch_emotes_summary"
+        app:iconSpaceReserved="false" />
 
     <SwitchPreferenceCompat
         android:defaultValue="true"

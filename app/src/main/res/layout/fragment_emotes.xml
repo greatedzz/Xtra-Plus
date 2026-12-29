@@ -1,4 +1,147 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.recyclerview.widget.RecyclerView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="6dp"
+    android:paddingEnd="6dp"
+    android:paddingTop="4dp"
+    android:background="#141318"
+    android:focusableInTouchMode="true">
+
+    <LinearLayout
+        android:id="@+id/menuTop"
+        android:layout_width="match_parent"
+        android:layout_height="48dp">
+        <TextView
+            android:id="@+id/menuTitle"
+            style="@style/EmoteMenuButton"
+            android:text="@string/emote_menu_title"
+            android:textColor="#E4D6FF" />
+        <TextView
+            android:id="@+id/menuEffects"
+            style="@style/EmoteMenuButton"
+            android:text="@string/emote_menu_effects" />
+        <ImageButton
+            android:id="@+id/menuDelete"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:background="?android:selectableItemBackground"
+            android:contentDescription="@string/emote_menu_backspace"
+            android:src="@drawable/baseline_backspace_black_24"
+            app:tint="#DFCBFF" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/menuSearchBar"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_margin="2dp"
+        android:background="@drawable/emote_menu_pad">
+        <EditText
+            android:id="@+id/menuSearch"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:background="@null"
+            android:drawableStart="@drawable/baseline_search_black_24"
+            android:drawablePadding="8dp"
+            android:drawableTint="#B8AFCC"
+            android:paddingStart="10dp"
+            android:paddingEnd="4dp"
+            android:textSize="15sp"
+            android:textColor="#FAF8FF"
+            android:textColorHint="#C6BFD1"
+            android:hint="@string/emote_menu_search"
+            android:importantForAutofill="no"
+            android:imeOptions="actionDone|flagNoFullscreen"
+            android:inputType="textNoSuggestions"
+            android:singleLine="true" />
+        <ImageButton
+            android:id="@+id/menuClear"
+            android:layout_width="48dp"
+            android:layout_height="match_parent"
+            android:background="?android:selectableItemBackground"
+            android:contentDescription="@string/emote_menu_clear"
+            android:src="@drawable/baseline_close_black_36"
+            android:padding="13dp"
+            android:scaleType="fitCenter"
+            android:visibility="gone"
+            app:tint="#DFCBFF" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/effectPanel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:gravity="center_vertical"
+            android:background="@drawable/emote_menu_pad">
+            <com.github.andreyasadchy.xtra.ui.view.EffectPreview
+                android:id="@+id/effectPreview"
+                android:layout_width="100dp"
+                android:layout_height="48dp"
+                android:padding="4dp"
+                android:scaleType="fitCenter" />
+            <TextView
+                android:id="@+id/effectStatus"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:padding="5dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textSize="13sp"
+                android:textColor="#EEE8FF" />
+            <TextView
+                android:id="@+id/effectReset"
+                style="@style/EmoteMenuButton"
+                android:layout_width="wrap_content"
+                android:layout_weight="0"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:text="@string/effect_reset" />
+        </LinearLayout>
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+            <LinearLayout
+                android:id="@+id/effectChoices"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </ScrollView>
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/menuGrid"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="vertical" />
+
+    <LinearLayout
+        android:id="@+id/menuBottom"
+        android:layout_width="match_parent"
+        android:layout_height="48dp">
+        <TextView
+            android:id="@+id/menuRecent"
+            style="@style/EmoteMenuButton"
+            android:text="@string/recent_emotes" />
+        <TextView
+            android:id="@+id/menuChannel"
+            style="@style/EmoteMenuButton"
+            android:text="@string/emote_menu_channel" />
+        <TextView
+            android:id="@+id/menuTwitch"
+            style="@style/EmoteMenuButton"
+            android:text="@string/emote_menu_twitch" />
+    </LinearLayout>
+</LinearLayout>

@@ -13,7 +13,7 @@ class StreamProxy(
     var proxyMultivariantPlaylist: Boolean = false,
     var proxyMediaPlaylist: Boolean = true,
     var position: Int,
-    var enabled: Boolean = true,
+    var enabled: Boolean = false,
 ) {
     @PrimaryKey(autoGenerate = true)
     var id = 0

@@ -1190,31 +1190,31 @@ class MainViewModel(
         viewModelScope.launch(Dispatchers.IO) {
             playerRepository.saveCustomProxies(
                 listOf(
-                    Pair("eu.luminous.dev/live/\$channel", true),
-                    Pair("eu2.luminous.dev/live/\$channel", true),
-                    Pair("eu3.luminous.dev/live/\$channel", true),
-                    Pair("as.luminous.dev/live/\$channel", true),
-                    Pair("lb-eu.cdn-perfprod.com/live/\$channel", true),
-                    Pair("lb-eu2.cdn-perfprod.com/live/\$channel", true),
-                    Pair("lb-eu3.cdn-perfprod.com/live/\$channel", true),
-                    Pair("lb-eu4.cdn-perfprod.com/live/\$channel", true),
-                    Pair("lb-eu5.cdn-perfprod.com/live/\$channel", true),
-                    Pair("lb-na.cdn-perfprod.com/live/\$channel", false),
-                    Pair("lb-sa.cdn-perfprod.com/live/\$channel", false),
-                    Pair("lb-as.cdn-perfprod.com/live/\$channel", false),
+                    "eu.luminous.dev/live/\$channel",
+                    "eu2.luminous.dev/live/\$channel",
+                    "eu3.luminous.dev/live/\$channel",
+                    "as.luminous.dev/live/\$channel",
+                    "lb-eu.cdn-perfprod.com/live/\$channel",
+                    "lb-eu2.cdn-perfprod.com/live/\$channel",
+                    "lb-eu3.cdn-perfprod.com/live/\$channel",
+                    "lb-eu4.cdn-perfprod.com/live/\$channel",
+                    "lb-eu5.cdn-perfprod.com/live/\$channel",
+                    "lb-na.cdn-perfprod.com/live/\$channel",
+                    "lb-sa.cdn-perfprod.com/live/\$channel",
+                    "lb-as.cdn-perfprod.com/live/\$channel",
                 ).let { list ->
                     if (!oldProxy.isNullOrBlank() &&
                         oldProxy.toUri().host != "api.ttv.lol" &&
                         oldProxy.substringAfter("://").substringBefore('?').let { url ->
-                            list.find { it.first == url } == null
+                            list.find { it == url } == null
                         }
                     ) {
-                        listOf(Pair(oldProxy, true)) + list
+                        listOf(oldProxy) + list
                     } else {
                         list
                     }
-                }.mapIndexed { index, pair ->
-                    CustomProxy(pair.first, true, index, pair.second)
+                }.mapIndexed { index, url ->
+                    CustomProxy(url = url, position = index, enabled = url == oldProxy)
                 }
             )
         }
@@ -1240,7 +1240,7 @@ class MainViewModel(
             playerRepository.saveStreamProxies(
                 mutableListOf<StreamProxy>().apply {
                     if (!host.isNullOrBlank() && port != null) {
-                        add(StreamProxy(host, port, username, password, proxyPlaybackAccessToken, proxyMultivariantPlaylist, proxyMediaPlaylist, 0))
+                        add(StreamProxy(host, port, username, password, proxyPlaybackAccessToken, proxyMultivariantPlaylist, proxyMediaPlaylist, 0, enabled = true))
                         if (host != "firefox.api.cdn-perfprod.com" || port != 2023) {
                             add(StreamProxy("firefox.api.cdn-perfprod.com", 2023, position = 1))
                         }
