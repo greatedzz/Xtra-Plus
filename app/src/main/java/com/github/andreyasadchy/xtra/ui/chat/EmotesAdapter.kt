@@ -23,6 +23,7 @@ import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.databinding.FragmentEmotesListItemBinding
 import com.github.andreyasadchy.xtra.model.chat.Emote
+import com.github.andreyasadchy.xtra.ui.view.EffectPreview
 import com.github.andreyasadchy.xtra.util.chat.EmoteCatalog.Row
 import com.github.andreyasadchy.xtra.util.chat.EmoteCatalog.Section
 import kotlin.math.roundToInt
@@ -91,14 +92,19 @@ internal class EmotesAdapter(
         if (holder is CellHolder) holder.clear()
     }
 
-    private var preview: CellHolder? = null
+    private val preview = mutableListOf<CellHolder>()
 
-    fun showPreview(view: ImageView, item: Emote?) {
-        preview?.clear()
-        preview = if (item != null) CellHolder(view).also { it.bind(item) } else null
-        view.setOnClickListener(null)
-        view.isClickable = false
-        view.contentDescription = item?.name
+    fun showPreview(view: EffectPreview, items: List<Emote>) {
+        preview.forEach { it.clear() }
+        preview.clear()
+        view.removeAllViews()
+        view.contentDescription = if (items.isEmpty()) null else items.joinToString(" + ") { it.name.orEmpty() }
+        for (item in items) {
+            val image = view.addSource()
+            preview += CellHolder(image).also { it.bind(item) }
+            image.setOnClickListener(null)
+            image.isClickable = false
+        }
     }
 
     private inner class CellHolder(private val image: ImageView) : RecyclerView.ViewHolder(image) {

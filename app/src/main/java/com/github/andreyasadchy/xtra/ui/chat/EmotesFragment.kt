@@ -8,6 +8,7 @@ import com.github.andreyasadchy.xtra.util.chat.EffectPainter
 import com.github.andreyasadchy.xtra.model.chat.Emote
 import android.os.Bundle
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.isVisible
 import androidx.core.widget.doAfterTextChanged
@@ -184,9 +185,15 @@ internal class EffectMenu(
 ) {
     private val animate = ui.root.context.prefs().getBoolean(C.ANIMATED_EMOTES, true)
     private val options = EffectOptions(ui.effectPreview, animate, ::toggle)
-    private var current: Emote? = null
+    private val overlay = ui.root.context.prefs().getBoolean(C.CHAT_ZERO_WIDTH, true)
+    private var current = emptyList<Emote>()
     private var example: Emote? = null
-    private var lastTarget: String? = null
+    private var lastTarget = emptyList<String>()
+    private var cursor = -1
+    private val caretWatcher = ViewTreeObserver.OnPreDrawListener {
+        if (input.selectionEnd != cursor) refresh()
+        true
+    }
     private val watcher: TextWatcher = input.doAfterTextChanged { refresh() }
 
     init {
@@ -207,7 +214,7 @@ internal class EffectMenu(
         }
         ui.effectReset.setOnClickListener { toggle(null) }
         ui.effectOther.setOnClickListener {
-            val next = catalog().randomChannel7tv(current)
+            val next = catalog().randomChannel7tv(current.firstOrNull())
             if (next != null) {
                 example = next
                 refresh()
@@ -220,6 +227,10 @@ internal class EffectMenu(
     }
 
     private fun show(effects: Boolean) = with(ui) {
+        if (effects != effectPanel.isVisible) {
+            if (effects) input.viewTreeObserver.addOnPreDrawListener(caretWatcher)
+            else input.viewTreeObserver.removeOnPreDrawListener(caretWatcher)
+        }
         menuEffects.isSelected = effects
         menuTitle.isSelected = !effects
         effectPanel.isVisible = effects
@@ -233,7 +244,9 @@ internal class EffectMenu(
         val available = catalog()
         val end = input.selectionEnd.takeIf { it >= 0 } ?: input.length()
         val text = input.text.toString()
-        return Effect.target(text, end) { available[it] != null } ?: Effect.pending(text, end)
+        return Effect.target(text, end, overlay = {
+            overlay && available[it]?.isOverlayEmote == true
+        }) { available[it] != null } ?: Effect.pending(text, end)
     }
 
     private fun toggle(code: String?) {
@@ -251,23 +264,25 @@ internal class EffectMenu(
 
     fun refresh() {
         if (!ui.effectPanel.isVisible) return
+        cursor = input.selectionEnd
         val chain = target()
         val available = catalog()
-        if (lastTarget != chain.name) example = null
-        lastTarget = chain.name
+        if (lastTarget != chain.names) example = null
+        lastTarget = chain.names
         example = example?.name?.let { available[it] }?.takeIf { it.source == Emote.CHANNEL_STV }
-        val item = example ?: available[chain.name]
+        val items = example?.let { listOf(it) } ?: chain.names.mapNotNull { available[it] }
+        val item = items.firstOrNull()
         val active = chain.active
-        if (current !== item) {
-            adapter.showPreview(ui.effectPreview, item)
-            current = item
+        if (current.size != items.size || items.indices.any { current[it] !== items[it] }) {
+            adapter.showPreview(ui.effectPreview, items)
+            current = items
         }
         ui.effectPreview.isVisible = item != null
         ui.effectPreview.painter = if (active.isEmpty()) null else EffectPainter(active, animate)
         val context = ui.root.context
         ui.effectStatus.text = when {
             example != null -> context.getString(R.string.effect_example, example?.name)
-            item != null -> item.name
+            item != null -> chain.names.joinToString(" + ")
             else -> context.getString(R.string.effect_select)
         }
         ui.effectOther.isEnabled = available.hasAlternative7tv(item)
@@ -279,14 +294,15 @@ internal class EffectMenu(
     }
 
     private fun clearPreview() {
-        current = null
+        current = emptyList()
         example = null
-        lastTarget = null
+        lastTarget = emptyList()
         ui.effectPreview.painter = null
-        adapter.showPreview(ui.effectPreview, null)
+        adapter.showPreview(ui.effectPreview, emptyList())
     }
 
     fun release() {
+        input.viewTreeObserver.removeOnPreDrawListener(caretWatcher)
         input.removeTextChangedListener(watcher)
         ui.effectChoices.adapter = null
         ui.effectPreview.onFrame = null

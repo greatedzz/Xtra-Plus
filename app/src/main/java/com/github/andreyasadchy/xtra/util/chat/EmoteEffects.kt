@@ -24,19 +24,36 @@ internal enum class Effect(vararg val tokens: String) {
         private val token = Regex("\\S+")
 
         /** Only edit the chain at the caret. Preserve whitespace and all other message ranges. */
-        fun target(message: String, cursor: Int, available: (String) -> Boolean): Chain? {
+        fun target(
+            message: String,
+            cursor: Int,
+            overlay: (String) -> Boolean = { false },
+            available: (String) -> Boolean,
+        ): Chain? {
             val words = token.findAll(message).toList()
             var index = words.indexOfLast { it.range.first < cursor }
             while (index >= 0 && words[index].value in codes) index--
             if (index < 0 || !available(words[index].value)) return null
-            val base = words[index]
-            val suffix = words.drop(index + 1).takeWhile { it.value in codes }
+
+            // Zero-width emotes and effect codes share the preceding base. A
+            // different regular emote or an ordinary word starts a new group.
+            while (index > 0 && overlay(words[index].value)) {
+                var previous = index - 1
+                while (previous >= 0 && words[previous].value in codes) previous--
+                if (previous < 0 || !available(words[previous].value)) break
+                index = previous
+            }
             var first = index
             while (first > 0 && words[first - 1].value in codes) first--
             if (first > 0 && available(words[first - 1].value)) first = index
-            val prefix = words.subList(first, index)
-            return Chain(base.value, prefix.firstOrNull()?.range?.first ?: (base.range.last + 1),
-                (suffix.lastOrNull() ?: base).range.last + 1, (prefix + suffix).map { it.value }, prefix.isNotEmpty())
+            var end = index + 1
+            while (end < words.size && (words[end].value in codes || overlay(words[end].value))) end++
+            val group = words.subList(first, end).map { it.value }
+            val (active, names) = group.partition { it in codes }
+            if (names.isEmpty()) return null
+            val rewrite = first < index || names.size > 1
+            val start = if (rewrite) words[first].range.first else words[index].range.last + 1
+            return Chain(names.first(), start, words[end - 1].range.last + 1, active, rewrite, names)
         }
 
         // Only move standalone prefix codes next to a known emote. Suffixes belong
@@ -76,13 +93,20 @@ internal enum class Effect(vararg val tokens: String) {
         }
     }
 
-    class Chain(val name: String, val start: Int, val end: Int, val active: List<String>, private val includesName: Boolean = false) {
+    class Chain(
+        val name: String,
+        val start: Int,
+        val end: Int,
+        val active: List<String>,
+        private val includesName: Boolean = false,
+        val names: List<String> = emptyList(),
+    ) {
         fun toggle(code: String?): String {
             require(code == null || code in codes)
             val next = active.toMutableList()
             if (code == null) next.clear() else if (!next.remove(code)) next.add(code)
             val suffix = if (next.isEmpty()) "" else next.joinToString(" ", if (name.isEmpty()) "" else " ")
-            return if (includesName) name + suffix else suffix
+            return if (includesName) names.joinToString(" ") + suffix else suffix
         }
     }
 }

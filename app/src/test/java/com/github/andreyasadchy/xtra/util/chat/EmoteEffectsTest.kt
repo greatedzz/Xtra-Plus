@@ -4,6 +4,10 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.view.View
+import android.widget.ImageView
 import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.widget.MultiAutoCompleteTextView
@@ -83,6 +87,85 @@ class EmoteEffectsTest {
         for (image in result.images) assertEquals(".", result.builder.substring(image.start, image.end))
     }
 
+    @Test fun overlayEffectEditsKeepOtherEmotesAndAllLayers() {
+        val catalog = EmoteCatalog(items, emptyList())
+        val text = "Second s!   First w! Top h!   Second ffzX"
+        for (cursor in listOf(text.indexOf("First") + 2, text.indexOf("Top") + 1, text.indexOf("h!") + 2)) {
+            val chain = Effect.target(text, cursor, { catalog[it]?.isOverlayEmote == true }) { catalog[it] != null }!!
+            assertEquals(listOf("First", "Top"), chain.names)
+            assertEquals(listOf("w!", "h!"), chain.active)
+            assertEquals("Second s!   First Top h!   Second ffzX", text.replaceRange(chain.start, chain.end, chain.toggle("w!")))
+            assertEquals("Second s!   First Top   Second ffzX", text.replaceRange(chain.start, chain.end, chain.toggle(null)))
+        }
+        val single = Effect.target(text, text.indexOf("Top") + 2) { catalog[it] != null }!!
+        assertEquals(listOf("Top"), single.names)
+        assertEquals(listOf("h!"), single.active)
+    }
+
+    @Test fun layersKeepTheirWidthsAndForwardAnimationFrames() {
+        var redraws = 0
+        val row = object : View(context) {
+            override fun invalidate() { redraws++ }
+        }
+        val bottom = ColorDrawable(Color.BLUE).apply { setBounds(0, 0, 60, 30) }
+        val top = ColorDrawable(Color.RED).apply { setBounds(0, 0, 20, 30) }
+        val layers = EmoteLayers(arrayOf(bottom, top), row)
+        assertEquals(Rect(0, 0, 60, 30), layers.bounds)
+        assertEquals(Rect(20, 0, 40, 30), top.bounds)
+        val before = redraws
+        top.color = Color.GREEN
+        assertTrue(redraws > before)
+        val bitmap = Bitmap.createBitmap(60, 30, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        EffectPainter(listOf("h!"), false).draw(canvas, row, 60f, 30f) { layers.draw(canvas) }
+        assertEquals(Color.BLUE, bitmap.getPixel(5, 15))
+        assertEquals(Color.GREEN, bitmap.getPixel(30, 15))
+        assertEquals(Color.BLUE, bitmap.getPixel(55, 15))
+    }
+
+    @Test fun actualMenuSharesTheStackWithEveryOptionAndReleasesItOnClose() {
+        val ui = FragmentEmotesBinding.inflate(LayoutInflater.from(context))
+        val adapter = EmotesAdapter(Fragment(), "Channel", "4", "0") {}
+        val input = MultiAutoCompleteTextView(context)
+        val catalog = EmoteCatalog(items, emptyList())
+        input.setText("First Top")
+        input.setSelection(input.length())
+        val panel = EffectMenu(ui, adapter, input, { catalog }) {}
+        ui.menuEffects.performClick()
+        val preview = ui.effectPreview
+        assertEquals(2, preview.childCount)
+        val base = preview.getChildAt(0) as ImageView
+        val upper = preview.getChildAt(1) as ImageView
+        fun source(color: Int, w: Int) = Bitmap.createBitmap(w, 30, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        base.setImageBitmap(source(Color.BLUE, 60))
+        upper.setImageBitmap(source(Color.GREEN, 20))
+        val spec = View.MeasureSpec.EXACTLY
+        preview.measure(View.MeasureSpec.makeMeasureSpec(140, spec), View.MeasureSpec.makeMeasureSpec(80, spec))
+        preview.layout(0, 0, 140, 80)
+        choose(ui, "h!")
+        assertSame(base, preview.getChildAt(0))
+        assertEquals("First Top h!", input.text.toString())
+        val bitmap = Bitmap.createBitmap(140, 80, Bitmap.Config.ARGB_8888)
+        preview.draw(Canvas(bitmap))
+        assertEquals(Color.GREEN, bitmap.getPixel(70, 40))
+        assertEquals(Color.BLUE, bitmap.getPixel(30, 40))
+        val options = ui.effectChoices.adapter as EffectOptions
+        val row = options.onCreateViewHolder(ui.effectChoices, 0)
+        options.onBindViewHolder(row, options.codes.indexOf("h!"))
+        val sample = row.ui.sample
+        sample.layout(0, 0, 140, 80)
+        val other = Bitmap.createBitmap(140, 80, Bitmap.Config.ARGB_8888)
+        sample.draw(Canvas(other))
+        assertTrue(bitmap.sameAs(other))
+        ui.effectReset.performClick()
+        assertEquals("First Top", input.text.toString())
+        panel.hide()
+        assertEquals(0, preview.childCount)
+        assertNull(base.drawable)
+        assertNull(upper.drawable)
+        panel.release()
+    }
+
     private fun choose(ui: FragmentEmotesBinding, code: String) {
         val options = ui.effectChoices.adapter as EffectOptions
         val row = options.onCreateViewHolder(ui.effectChoices, 0)
@@ -160,7 +243,9 @@ class EmoteEffectsTest {
     @Test fun editResetAndToggleInMiddleOfDraft() {
         val ui = FragmentEmotesBinding.inflate(LayoutInflater.from(context))
         val adapter = EmotesAdapter(Fragment(), "Channel", "4", "0") {}
-        val input = MultiAutoCompleteTextView(context)
+        val input = MultiAutoCompleteTextView(context).also {
+            android.widget.FrameLayout(context).addView(it)
+        }
         val catalog = EmoteCatalog(items, emptyList())
         val panel = EffectMenu(ui, adapter, input, { catalog }) {}
         ui.menuEffects.performClick()
@@ -168,10 +253,16 @@ class EmoteEffectsTest {
         assertEquals("", input.text.toString())
         input.setText("First w! s!  Second +spin")
         input.setSelection(0)
-        panel.refresh()
+        input.viewTreeObserver.dispatchOnPreDraw()
         assertEquals(android.view.View.GONE, ui.effectReset.visibility)
         input.setSelection(5)
-        panel.refresh()
+        input.viewTreeObserver.dispatchOnPreDraw()
+        assertEquals("First", ui.effectPreview.contentDescription)
+        input.setSelection(input.length())
+        input.viewTreeObserver.dispatchOnPreDraw()
+        assertEquals("Second", ui.effectPreview.contentDescription)
+        input.setSelection(5)
+        input.viewTreeObserver.dispatchOnPreDraw()
         fun press(code: String) {
             choose(ui, code)
         }

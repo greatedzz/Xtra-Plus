@@ -908,10 +908,13 @@ object ChatAdapterUtils {
             if (image.overlayEmote != null) {
                 nextOverlayEmote(imageLibrary, fragment, array, image.overlayEmote!!, bottomImage, itemView, bind, builder, translated, emoteSize, emoteQuality, animateGifs, enableOverlayEmotes, chatMessage, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, hideErrors)
             } else {
-                val layer = LayerDrawable(array)
-                val width = array.maxOf { it.bounds.right }
-                val height = array.maxOf { it.bounds.bottom }
-                layer.setBounds(0, 0, width, height)
+                val layer = if (bottomImage.thirdParty && isEmoteAsset(imageUrl(bottomImage, emoteQuality))) {
+                    EmoteLayers(array, itemView)
+                } else {
+                    LayerDrawable(array).apply {
+                        setBounds(0, 0, array.maxOf { it.bounds.right }, array.maxOf { it.bounds.bottom })
+                    }
+                }
                 builder.setSpan(CenteredImageSpan(layer, bottomImage.effects, itemView, animateGifs), bottomImage.start, bottomImage.end, SPAN_EXCLUSIVE_EXCLUSIVE)
                 if (!translated && chatMessage.translatedMessage != null) {
                     addTranslation(chatMessage, builder, builder.length, savedColors, useReadableColors, isLightTheme, showLanguageDownloadDialog, hideErrors)
