@@ -32,6 +32,7 @@ import org.chromium.net.RequestFinishedInfo
 import java.util.concurrent.Executors
 
 class XtraModule(application: Application) {
+    internal val emoteAssets by lazy { com.github.andreyasadchy.xtra.util.chat.EmoteAssetCache(application) }
 
     val httpEngine = lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 7) {

@@ -904,18 +904,21 @@ class PlayerRepository(
         }
     }
 
-    private suspend fun loadProxiedEmotes(client: OkHttpClient, url: String): String {
-        val request = Request.Builder().url(url).header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME).build()
+    private suspend fun loadProxiedEmotes(client: OkHttpClient, url: String, refresh: Boolean): String {
+        val request = Request.Builder().url(url).apply {
+            if (refresh) header("Cache-Control", "no-cache")
+            header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
+        }.build()
         return client.newCall(request).executeAsync().use { response ->
             if (!response.isSuccessful) throw java.io.IOException("Emote HTTP ${response.code}")
             response.body.string()
         }
     }
 
-    suspend fun loadGlobalSTVEmoteSetResponse(networkLibrary: String?): String = withContext(Dispatchers.IO) {
+    suspend fun loadGlobalSTVEmoteSetResponse(networkLibrary: String?, refresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/emote-sets/global"
         EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
-            return@withContext loadProxiedEmotes(client, url)
+            return@withContext loadProxiedEmotes(client, url, refresh)
         }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -926,6 +929,10 @@ class PlayerRepository(
                         cronetExecutor.value,
                         NetworkUtils.ByteArrayUrlCallback(continuation, timeout)
                     ).apply {
+                        if (refresh) {
+                            setCacheDisabled(true)
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -945,6 +952,10 @@ class PlayerRepository(
                         NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
                         cronetExecutor.value
                     ).apply {
+                        if (refresh) {
+                            disableCache()
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -959,6 +970,7 @@ class PlayerRepository(
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
                     url(url)
+                    if (refresh) header("Cache-Control", "no-cache")
                     header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                 }.build()).executeAsync().use { response ->
                     response.body.string()
@@ -967,10 +979,10 @@ class PlayerRepository(
         }
     }
 
-    suspend fun loadSTVEmoteSetResponse(networkLibrary: String?, setId: String): String = withContext(Dispatchers.IO) {
+    suspend fun loadSTVEmoteSetResponse(networkLibrary: String?, setId: String, refresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/emote-sets/${setId}"
         EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
-            return@withContext loadProxiedEmotes(client, url)
+            return@withContext loadProxiedEmotes(client, url, refresh)
         }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -981,6 +993,10 @@ class PlayerRepository(
                         cronetExecutor.value,
                         NetworkUtils.ByteArrayUrlCallback(continuation, timeout)
                     ).apply {
+                        if (refresh) {
+                            setCacheDisabled(true)
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1000,6 +1016,10 @@ class PlayerRepository(
                         NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
                         cronetExecutor.value
                     ).apply {
+                        if (refresh) {
+                            disableCache()
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1014,6 +1034,7 @@ class PlayerRepository(
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
                     url(url)
+                    if (refresh) header("Cache-Control", "no-cache")
                     header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                 }.build()).executeAsync().use { response ->
                     response.body.string()
@@ -1027,10 +1048,10 @@ class PlayerRepository(
         Pair(response.id, parseSTVEmotes(response.emotes, useWebp, if (global) Emote.GLOBAL_STV else Emote.CHANNEL_STV))
     }
 
-    suspend fun loadSTVUserResponse(networkLibrary: String?, channelId: String): String = withContext(Dispatchers.IO) {
+    suspend fun loadSTVUserResponse(networkLibrary: String?, channelId: String, refresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val url = "https://7tv.io/v3/users/twitch/${channelId}"
         EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
-            return@withContext loadProxiedEmotes(client, url)
+            return@withContext loadProxiedEmotes(client, url, refresh)
         }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -1041,6 +1062,10 @@ class PlayerRepository(
                         cronetExecutor.value,
                         NetworkUtils.ByteArrayUrlCallback(continuation, timeout)
                     ).apply {
+                        if (refresh) {
+                            setCacheDisabled(true)
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1060,6 +1085,10 @@ class PlayerRepository(
                         NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
                         cronetExecutor.value
                     ).apply {
+                        if (refresh) {
+                            disableCache()
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1074,6 +1103,7 @@ class PlayerRepository(
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
                     url(url)
+                    if (refresh) header("Cache-Control", "no-cache")
                     header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                 }.build()).executeAsync().use { response ->
                     response.body.string()
@@ -1238,10 +1268,10 @@ class PlayerRepository(
         }
     }
 
-    suspend fun loadGlobalBTTVEmotesResponse(networkLibrary: String?): String = withContext(Dispatchers.IO) {
+    suspend fun loadGlobalBTTVEmotesResponse(networkLibrary: String?, refresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val url = "https://api.betterttv.net/3/cached/emotes/global"
         EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
-            return@withContext loadProxiedEmotes(client, url)
+            return@withContext loadProxiedEmotes(client, url, refresh)
         }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -1252,6 +1282,10 @@ class PlayerRepository(
                         cronetExecutor.value,
                         NetworkUtils.ByteArrayUrlCallback(continuation, timeout)
                     ).apply {
+                        if (refresh) {
+                            setCacheDisabled(true)
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1271,6 +1305,10 @@ class PlayerRepository(
                         NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
                         cronetExecutor.value
                     ).apply {
+                        if (refresh) {
+                            disableCache()
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1285,6 +1323,7 @@ class PlayerRepository(
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
                     url(url)
+                    if (refresh) header("Cache-Control", "no-cache")
                     header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                 }.build()).executeAsync().use { response ->
                     response.body.string()
@@ -1298,10 +1337,10 @@ class PlayerRepository(
         parseBTTVEmotes(response, useWebp, Emote.GLOBAL_BTTV)
     }
 
-    suspend fun loadBTTVEmotesResponse(networkLibrary: String?, channelId: String): String = withContext(Dispatchers.IO) {
+    suspend fun loadBTTVEmotesResponse(networkLibrary: String?, channelId: String, refresh: Boolean = false): String = withContext(Dispatchers.IO) {
         val url = "https://api.betterttv.net/3/cached/users/twitch/${channelId}"
         EmoteProxy.forUrl(url, okHttpClient.value)?.let { client ->
-            return@withContext loadProxiedEmotes(client, url)
+            return@withContext loadProxiedEmotes(client, url, refresh)
         }
         when {
             networkLibrary == C.HTTP_ENGINE && httpEngine.value != null -> @SuppressLint("NewApi") {
@@ -1312,6 +1351,10 @@ class PlayerRepository(
                         cronetExecutor.value,
                         NetworkUtils.ByteArrayUrlCallback(continuation, timeout)
                     ).apply {
+                        if (refresh) {
+                            setCacheDisabled(true)
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1331,6 +1374,10 @@ class PlayerRepository(
                         NetworkUtils.ByteArrayCronetCallback(continuation, timeout),
                         cronetExecutor.value
                     ).apply {
+                        if (refresh) {
+                            disableCache()
+                            addHeader("Cache-Control", "no-cache")
+                        }
                         addHeader("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                     }.build()
                     timeout.start(request, continuation)
@@ -1345,6 +1392,7 @@ class PlayerRepository(
             else -> {
                 okHttpClient.value.newCall(Request.Builder().apply {
                     url(url)
+                    if (refresh) header("Cache-Control", "no-cache")
                     header("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
                 }.build()).executeAsync().use { response ->
                     response.body.string()

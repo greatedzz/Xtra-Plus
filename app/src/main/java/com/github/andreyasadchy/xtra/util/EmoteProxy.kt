@@ -39,6 +39,8 @@ internal object EmoteProxy {
     private class Route(val profile: Profile) {
         val clients = mutableMapOf<OkHttpClient, OkHttpClient>()
 
+        @Synchronized fun release(base: OkHttpClient) { clients.remove(base) }
+
         @Synchronized fun client(base: OkHttpClient) = clients.getOrPut(base) {
             val address = InetSocketAddress.createUnresolved(profile.host, profile.port)
             // Share the original dispatcher so previews still have a three-transfer limit.
@@ -75,6 +77,8 @@ internal object EmoteProxy {
         route = profile?.let(::Route)
         Diagnostics.record(Diagnostics.Event.EMOTE_PROXY, if (profile == null) 0 else 1)
     }
+
+    internal fun release(base: OkHttpClient) { route?.release(base) }
 
     fun forUrl(url: String, base: OkHttpClient): OkHttpClient? {
         val selected = route ?: return null

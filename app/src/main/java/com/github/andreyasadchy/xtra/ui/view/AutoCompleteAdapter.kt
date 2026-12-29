@@ -8,15 +8,15 @@ import android.widget.ArrayAdapter
 import android.widget.Filter
 import android.widget.ImageView
 import android.widget.TextView
-import coil3.imageLoader
+import com.github.andreyasadchy.xtra.util.chat.emoteLoader
+import com.github.andreyasadchy.xtra.util.chat.loadEmote
+import com.github.andreyasadchy.xtra.util.chat.assetUrl
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.request.target
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.load.model.GlideUrl
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions
 import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.R
@@ -43,17 +43,11 @@ class AutoCompleteAdapter<T>(
             is Emote -> {
                 view.findViewById<ImageView>(R.id.image)?.let {
                     it.visibility = View.VISIBLE
+                    val url = item.assetUrl(emoteQuality)
                     if (imageLibrary == "0" || (imageLibrary == "1" && !item.format.equals("webp", true))) {
-                        context.imageLoader.enqueue(
+                        context.emoteLoader(url, item.thirdParty).enqueue(
                             ImageRequest.Builder(context).apply {
-                                data(
-                                    when (emoteQuality) {
-                                        "4" -> item.url4x ?: item.url3x ?: item.url2x ?: item.url1x
-                                        "3" -> item.url3x ?: item.url2x ?: item.url1x
-                                        "2" -> item.url2x ?: item.url1x
-                                        else -> item.url1x
-                                    }
-                                )
+                                data(url)
                                 if (item.thirdParty) {
                                     httpHeaders(NetworkHeaders.Builder().apply {
                                         add("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
@@ -65,19 +59,7 @@ class AutoCompleteAdapter<T>(
                         )
                     } else {
                         Glide.with(context)
-                            .load(
-                                when (emoteQuality) {
-                                    "4" -> item.url4x ?: item.url3x ?: item.url2x ?: item.url1x
-                                    "3" -> item.url3x ?: item.url2x ?: item.url1x
-                                    "2" -> item.url2x ?: item.url1x
-                                    else -> item.url1x
-                                }.let {
-                                    if (item.thirdParty) {
-                                        GlideUrl(it) { mapOf("User-Agent" to "Xtra/" + BuildConfig.VERSION_NAME) }
-                                    } else it
-                                }
-                            )
-                            .diskCacheStrategy(DiskCacheStrategy.DATA)
+                            .loadEmote(url, item.thirdParty)
                             .transition(DrawableTransitionOptions.withCrossFade())
                             .into(it)
                     }

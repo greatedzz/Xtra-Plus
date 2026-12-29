@@ -2,110 +2,128 @@ package com.github.andreyasadchy.xtra.util.chat
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.Network
 import android.net.NetworkCapabilities
-import coil3.decode.BlackholeDecoder
-import coil3.imageLoader
-import coil3.network.NetworkHeaders
-import coil3.network.httpHeaders
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import com.bumptech.glide.Glide
-import com.bumptech.glide.Priority
-import com.bumptech.glide.load.model.GlideUrl
-import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.model.chat.Emote
 import com.github.andreyasadchy.xtra.model.chat.RecentEmote
 import com.github.andreyasadchy.xtra.util.C
-import com.github.andreyasadchy.xtra.util.EmoteProxy
 import com.github.andreyasadchy.xtra.util.prefs
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.runInterruptible
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.util.concurrent.ConcurrentHashMap
 
-/** Warm the very same encoded disk caches as visible cells, without starting animations. */
-@OptIn(coil3.annotation.ExperimentalCoilApi::class)
+/** Owned by one live channel. Nothing here creates a bitmap or holds an Activity. */
 internal class EmotePrefetch(private val context: Context) {
-    private val attempted = mutableSetOf<String>()
-    private val agent = "Xtra/" + BuildConfig.VERSION_NAME
+    private val manager = context.getSystemService(ConnectivityManager::class.java)
+    private val prefs = context.prefs()
+    private val completed = ConcurrentHashMap.newKeySet<String>()
 
-    private fun allowed(): Boolean {
-        if (!context.prefs().getBoolean(C.CHAT_PREFETCH_EMOTES, true)) return false
-        val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        val caps = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
-        return caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED) &&
-                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-    }
+    private fun allowed(caps: NetworkCapabilities?): Boolean =
+        prefs.getBoolean(C.CHAT_PREFETCH_EMOTES, true) && caps != null &&
+            eligible(caps, prefs.getBoolean(C.EMOTE_WIFI_ONLY, false))
 
-    suspend fun run(catalog: Flow<EmoteCatalog>, recent: Flow<List<RecentEmote>>) {
-        if (!allowed()) return
-        val library = context.prefs().getString(C.CHAT_IMAGE_LIBRARY, "0")
-        val quality = context.prefs().getString(C.CHAT_IMAGE_QUALITY, "4")
-        catalog.combine(recent) { set, history -> plan(set, history, quality) }.collectLatest { queue ->
-            delay(1500)
-            for ((url, webp) in queue) {
-                if (attempted.size >= LIMIT || !allowed()) break
-                if (!attempted.add(url)) continue
-                try {
-                    withTimeoutOrNull(8000) {
-                        if (library == "0" || (library == "1" && !webp)) {
-                            context.imageLoader.execute(ImageRequest.Builder(context).data(url)
-                                .httpHeaders(NetworkHeaders.Builder().add("User-Agent", agent).build())
-                                .memoryCachePolicy(CachePolicy.DISABLED)
-                                .decoderFactory(BlackholeDecoder.Factory())
-                                .build())
-                        } else {
-                            val future = Glide.with(context).downloadOnly().load(GlideUrl(url) {
-                                mapOf("User-Agent" to agent)
-                            }).priority(Priority.LOW).submit()
-                            try {
-                                runInterruptible(Dispatchers.IO) { future.get() }
-                            } finally {
-                                future.cancel(true)
-                                Glide.with(context).clear(future)
-                            }
-                        }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // A miss must never block normal loading when the emote becomes visible.
-                }
-                delay(120)
+    private fun allowedNow() = manager?.let { allowed(it.getNetworkCapabilities(it.activeNetwork)) } == true
+
+    private fun connectivity(cm: ConnectivityManager) = callbackFlow {
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onLost(network: Network) { trySend(false) }
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                trySend(allowed(caps))
             }
+        }
+        try {
+            cm.registerDefaultNetworkCallback(callback)
+        } catch (_: RuntimeException) {
+            // Callback quota exhausted. Foreground loads must still work.
+            close()
+            return@callbackFlow
+        }
+        trySend(allowedNow())
+        awaitClose { cm.unregisterNetworkCallback(callback) }
+    }.distinctUntilChanged()
+
+    suspend fun observe(catalog: Flow<EmoteCatalog>, recent: Flow<List<RecentEmote>>) {
+        val cm = manager ?: return
+        if (!prefs.getBoolean(C.CHAT_PREFETCH_EMOTES, true)) return
+        delay(START_DELAY_MS)
+        val assets = context.emoteAssets
+        val epoch = assets.epoch
+        connectivity(cm).collectLatest { online ->
+            if (!online) return@collectLatest
+            val quality = prefs.getString(C.CHAT_IMAGE_QUALITY, "4")
+            var previous: Set<String>? = null
+            catalog.combine(recent) { set, history -> plan(set, history, quality, Int.MAX_VALUE).map { it.first } }
+                .flowOn(Dispatchers.Default)
+                .distinctUntilChanged()
+                .collectLatest { urls ->
+                    val old = previous
+                    previous = urls.toHashSet()
+                    // New versions can be outside the first page of a large channel.
+                    val queue = prioritize(urls, old).filterNot { it in completed }
+                    download(queue) { url ->
+                        if (assets.epoch == epoch && allowedNow() && assets.warm(url)) completed += url
+                    }
+                }
         }
     }
 
     companion object {
         const val LIMIT = 80
-        fun plan(catalog: EmoteCatalog, recent: List<RecentEmote>, quality: String?): List<Pair<String, Boolean>> {
-            val items = catalog.rows(recent, "").filterIsInstance<EmoteCatalog.Row.Cell>().map { it.emote }
+        const val START_DELAY_MS = 2500L
+        private const val WORKERS = 3
+        private val permits = Semaphore(WORKERS)
+
+        internal fun eligible(caps: NetworkCapabilities, wifiOnly: Boolean) =
+            caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) &&
+                (!wifiOnly || caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI))
+
+        internal fun prioritize(urls: List<String>, previous: Set<String>?): List<String> {
+            if (previous.isNullOrEmpty()) return urls.take(LIMIT)
+            val added = urls.filterNot { it in previous }
+            return (added + urls.take(LIMIT)).distinct().take(LIMIT)
+        }
+
+        internal suspend fun download(queue: List<String>, fetch: suspend (String) -> Unit) = coroutineScope {
+            repeat(minOf(WORKERS, queue.size)) { worker ->
+                launch(Dispatchers.IO) {
+                    for (i in worker until queue.size step WORKERS) {
+                        permits.withPermit { withTimeoutOrNull(12_000) { fetch(queue[i]) } }
+                        delay(120)
+                    }
+                }
+            }
+        }
+
+        fun plan(catalog: EmoteCatalog, recent: List<RecentEmote>, quality: String?, limit: Int = LIMIT): List<Pair<String, Boolean>> {
+            val items = catalog.rows(emptyList(), "").filterIsInstance<EmoteCatalog.Row.Cell>().map { it.emote }
             val stv = items.filter { it.source == Emote.CHANNEL_STV }
             val bttv = items.filter { it.source == Emote.CHANNEL_BTTV }
             val ordered = sequence {
-                yieldAll(items.takeWhile { item -> recent.any { it.name == item.name } })
+                recent.forEach { entry ->
+                    catalog[entry.name]?.takeIf { it.source == Emote.CHANNEL_STV || it.source == Emote.CHANNEL_BTTV }?.let { yield(it) }
+                }
                 repeat(maxOf(stv.size, bttv.size)) { i ->
                     stv.getOrNull(i)?.let { yield(it) }
                     bttv.getOrNull(i)?.let { yield(it) }
                 }
             }
             return ordered.mapNotNull { item ->
-                val url = when (quality) {
-                    "4" -> item.url4x ?: item.url3x ?: item.url2x ?: item.url1x
-                    "3" -> item.url3x ?: item.url2x ?: item.url1x
-                    "2" -> item.url2x ?: item.url1x
-                    else -> item.url1x
-                } ?: return@mapNotNull null
-                val parsed = url.toHttpUrlOrNull() ?: return@mapNotNull null
-                if (!EmoteProxy.supports(parsed) || !parsed.host.startsWith("cdn.")) return@mapNotNull null
+                val url = item.assetUrl(quality)?.takeIf(::isEmoteAsset) ?: return@mapNotNull null
                 url to item.format.equals("webp", true)
-            }.distinctBy { it.first }.take(LIMIT).toList()
+            }.distinctBy { it.first }.take(limit).toList()
         }
     }
 }

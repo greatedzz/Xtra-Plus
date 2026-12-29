@@ -1,0 +1,17 @@
+<resources>
+    <string name="emote_cache_title">Кеш смайлов (7TV / BTTV)</string>
+    <string name="emote_cache_size">Размер кеша смайлов</string>
+    <string name="emote_wifi_only">Предзагрузка смайлов только по Wi-Fi</string>
+    <string name="emote_wifi_summary">Видимые в чате смайлы загружаются и через мобильную сеть.</string>
+    <string name="emote_cache_usage">Занято %1$.1f МБ из %2$d МБ</string>
+    <string name="emote_cache_stats">За этот сеанс %1$d%% из кеша\nИз кеша — %2$d, по сети — %3$d</string>
+    <string name="emote_cache_empty">В этом сеансе смайлы ещё не загружались</string>
+    <string name="emote_cache_clear">Очистить кеш смайлов</string>
+    <string name="emote_cache_error">Не удалось обновить кеш смайлов</string>
+    <string-array name="emote_cache_entries">
+        <item>Компактный · 100 МБ</item>
+        <item>Сбалансированный · 250 МБ (по умолчанию)</item>
+        <item>Расширенный · 500 МБ</item>
+        <item>Максимальный · 1 ГБ</item>
+    </string-array>
+</resources>

@@ -98,7 +98,7 @@
     <string name="mention_error">Не удалось открыть аудиофайл</string>
     <string name="mention_enabled">Включён для @упоминаний и ответов · до 3 секунд</string>
     <string name="chat_prefetch_emotes">Предзагрузка смайлов канала</string>
-    <string name="chat_prefetch_emotes_summary">По безлимитному Wi-Fi сохраняет в кеш до 80 смайлов 7TV и BetterTTV, пока открыт чат. В первую очередь недавние.</string>
+    <string name="chat_prefetch_emotes_summary">Сохраняет до 80 смайлов за один раз, начиная с недавних. Может расходовать мобильный трафик. Включите «Только по Wi-Fi», чтобы его сэкономить.</string>
     <string name="effect_reset">Сбросить</string>
     <string name="effect_select">Выбери смайл или поставь курсор после него</string>
     <string name="effect_status">%1$s · выбрано %2$d</string>

@@ -10,15 +10,15 @@ import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
-import coil3.imageLoader
+import com.github.andreyasadchy.xtra.util.chat.emoteLoader
+import com.github.andreyasadchy.xtra.util.chat.loadEmote
+import com.github.andreyasadchy.xtra.util.chat.assetUrl
 import coil3.network.NetworkHeaders
 import coil3.network.httpHeaders
 import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.target
 import com.bumptech.glide.Glide
-import com.bumptech.glide.load.engine.DiskCacheStrategy
-import com.bumptech.glide.load.model.GlideUrl
 import com.github.andreyasadchy.xtra.BuildConfig
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.databinding.FragmentEmotesListItemBinding
@@ -117,21 +117,15 @@ internal class EmotesAdapter(
             clear()
             image.contentDescription = item.name
             image.setOnClickListener { clickListener(item) }
-            val url = when (emoteQuality) {
-                "4" -> item.url4x ?: item.url3x ?: item.url2x ?: item.url1x
-                "3" -> item.url3x ?: item.url2x ?: item.url1x
-                "2" -> item.url2x ?: item.url1x
-                else -> item.url1x
-            } ?: return
+            val url = item.assetUrl(emoteQuality) ?: return
             val agent = "Xtra/" + BuildConfig.VERSION_NAME
             if (imageLibrary == "0" || (imageLibrary == "1" && !item.format.equals("webp", true))) {
                 val builder = ImageRequest.Builder(image.context).data(url).target(image)
                 if (item.thirdParty) builder.httpHeaders(NetworkHeaders.Builder().add("User-Agent", agent).build())
-                request = image.context.imageLoader.enqueue(builder.build())
+                request = image.context.emoteLoader(url, item.thirdParty).enqueue(builder.build())
             } else {
                 glide = true
-                val model = if (item.thirdParty) GlideUrl(url) { mapOf("User-Agent" to agent) } else url
-                Glide.with(fragment).load(model).diskCacheStrategy(DiskCacheStrategy.DATA).into(image)
+                Glide.with(fragment).loadEmote(url, item.thirdParty).into(image)
             }
         }
     }

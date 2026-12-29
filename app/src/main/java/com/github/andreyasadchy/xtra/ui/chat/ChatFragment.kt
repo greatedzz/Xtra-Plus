@@ -233,10 +233,12 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         }
                     }
                     if (isLive) {
-                        val warmer = EmotePrefetch(requireContext().applicationContext)
+                        val appContext = requireContext().applicationContext
                         viewLifecycleOwner.lifecycleScope.launch {
                             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                                warmer.run(viewModel.menuCatalog, viewModel.recentEmotes)
+                                viewModel.prefetchChannel.collectLatest { channel ->
+                                    if (channel != null) EmotePrefetch(appContext).observe(viewModel.menuCatalog, viewModel.recentEmotes)
+                                }
                             }
                         }
                     }

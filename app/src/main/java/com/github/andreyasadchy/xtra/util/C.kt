@@ -231,6 +231,8 @@ object C {
     const val CHAT_SHOW_CLEAR_MSG = "chat_show_clearmsg"
     const val CHAT_SHOW_CLEAR_CHAT = "chat_show_clearchat"
     const val CHAT_PREFETCH_EMOTES = "chat_prefetch_emotes"
+    const val EMOTE_CACHE_SIZE = "emote_cache_size"
+    const val EMOTE_WIFI_ONLY = "emote_wifi_only"
     const val CHAT_ENABLE_STV = "chat_enable_stv"
     const val CHAT_ENABLE_BTTV = "chat_enable_bttv"
     const val CHAT_ENABLE_FFZ = "chat_enable_ffz"

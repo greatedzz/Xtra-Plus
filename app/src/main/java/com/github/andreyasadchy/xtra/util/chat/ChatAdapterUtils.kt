@@ -929,15 +929,19 @@ object ChatAdapterUtils {
         }
     }
 
+    private fun imageUrl(image: Image, emoteQuality: String) = when (emoteQuality) {
+        "4" -> image.url4x ?: image.url3x ?: image.url2x ?: image.url1x
+        "3" -> image.url3x ?: image.url2x ?: image.url1x
+        "2" -> image.url2x ?: image.url1x
+        else -> image.url1x
+    }
+
     private fun loadCoil(fragment: Fragment, image: Image, emoteQuality: String, onLoaded: (Drawable) -> Unit) {
-        fragment.requireContext().imageLoader.enqueue(
+        val data = image.localData ?: imageUrl(image, emoteQuality)
+        val thirdPartyEmote = image.thirdParty && image.size == Image.IMAGE_SIZE_EMOTE
+        fragment.requireContext().emoteLoader(data as? String, thirdPartyEmote).enqueue(
             ImageRequest.Builder(fragment.requireContext()).apply {
-                data(image.localData ?: when (emoteQuality) {
-                    "4" -> image.url4x ?: image.url3x ?: image.url2x ?: image.url1x
-                    "3" -> image.url3x ?: image.url2x ?: image.url1x
-                    "2" -> image.url2x ?: image.url1x
-                    else -> image.url1x
-                })
+                data(data)
                 if (image.thirdParty) {
                     httpHeaders(NetworkHeaders.Builder().apply {
                         add("User-Agent", "Xtra/" + BuildConfig.VERSION_NAME)
@@ -953,18 +957,19 @@ object ChatAdapterUtils {
     }
 
     private fun loadGlide(fragment: Fragment, image: Image, emoteQuality: String, onLoaded: (Drawable) -> Unit) {
-        Glide.with(fragment)
-            .load(image.localData ?: when (emoteQuality) {
-                "4" -> image.url4x ?: image.url3x ?: image.url2x ?: image.url1x
-                "3" -> image.url3x ?: image.url2x ?: image.url1x
-                "2" -> image.url2x ?: image.url1x
-                else -> image.url1x
-            }.let {
-                if (image.thirdParty) {
-                    GlideUrl(it) { mapOf("User-Agent" to "Xtra/" + BuildConfig.VERSION_NAME) }
-                } else it
-            })
-            .diskCacheStrategy(DiskCacheStrategy.DATA)
+        val url = imageUrl(image, emoteQuality)
+        val request = if (image.size == Image.IMAGE_SIZE_EMOTE && image.thirdParty && image.localData == null) {
+            Glide.with(fragment).loadEmote(url, true)
+        } else {
+            Glide.with(fragment)
+                .load(image.localData ?: url.let {
+                    if (image.thirdParty) {
+                        GlideUrl(it) { mapOf("User-Agent" to "Xtra/" + BuildConfig.VERSION_NAME) }
+                    } else it
+                })
+                .diskCacheStrategy(DiskCacheStrategy.DATA)
+        }
+        request
             .into(object : CustomTarget<Drawable>() {
                 override fun onResourceReady(resource: Drawable, transition: Transition<in Drawable>?) {
                     onLoaded(resource)

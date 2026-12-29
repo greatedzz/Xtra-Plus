@@ -1,0 +1,23 @@
+<resources>
+    <string name="emote_cache_title">Emote Cache (7TV / BTTV)</string>
+    <string name="emote_cache_size">Emote cache size</string>
+    <string name="emote_wifi_only">Prefetch emotes on Wi-Fi only</string>
+    <string name="emote_wifi_summary">Visible emotes still load on mobile data.</string>
+    <string name="emote_cache_usage">Used %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">This session · %1$d%% from cache\n%2$d cached / %3$d network</string>
+    <string name="emote_cache_empty">No emote requests this session</string>
+    <string name="emote_cache_clear">Clear Emote Cache</string>
+    <string name="emote_cache_error">Unable to update the emote cache</string>
+    <string-array name="emote_cache_entries">
+        <item>Compact · 100 MB</item>
+        <item>Balanced · 250 MB (default)</item>
+        <item>Extended · 500 MB</item>
+        <item>Maximum · 1 GB</item>
+    </string-array>
+    <string-array name="emote_cache_values" translatable="false">
+        <item>100</item>
+        <item>250</item>
+        <item>500</item>
+        <item>1024</item>
+    </string-array>
+</resources>

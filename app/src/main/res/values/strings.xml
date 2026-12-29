@@ -118,7 +118,7 @@
     <string name="mention_error">Unavailable audio file</string>
     <string name="mention_enabled">Enabled for @mentions and replies · up to 3 seconds</string>
     <string name="chat_prefetch_emotes">Preload channel emotes</string>
-    <string name="chat_prefetch_emotes_summary">On unmetered Wi-Fi, cache up to 80 recent and channel emotes from 7TV and BetterTTV while chat is open.</string>
+    <string name="chat_prefetch_emotes_summary">Cache up to 80 recent and channel emotes at a time. Uses mobile data unless Wi-Fi only is enabled.</string>
     <string name="effect_reset">Reset</string>
     <string name="effect_select">Select an emote or move the cursor after it</string>
     <string name="effect_status">%1$s · %2$d selected</string>

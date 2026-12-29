@@ -116,6 +116,7 @@ class ChatViewModel(
 
     val recentEmotes by lazy { playerRepository.loadRecentEmotesFlow() }
     private var standardTwitch = emptyList<Emote>()
+    internal val prefetchChannel = MutableStateFlow<String?>(null)
     internal val menuCatalog = MutableStateFlow(EmoteCatalog(emptyList(), emptyList()))
 
     private fun refreshMenu() {
@@ -224,7 +225,7 @@ class ChatViewModel(
         super.onCleared()
     }
 
-    private fun loadEmotes(channelId: String?, channelLogin: String?) {
+    private fun loadEmotes(channelId: String?, channelLogin: String?, refresh: Boolean = false) {
         val networkLibrary = applicationContext.prefs().getString(C.NETWORK_LIBRARY, C.OKHTTP)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
         val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
@@ -262,7 +263,7 @@ class ChatViewModel(
                 }
             }
         }
-        loadThirdParty(channelId, networkLibrary, useWebp)
+        loadThirdParty(channelId, networkLibrary, useWebp, refresh)
         if (!channelId.isNullOrBlank() || !channelLogin.isNullOrBlank()) {
             viewModelScope.launch {
                 try {
@@ -318,7 +319,7 @@ class ChatViewModel(
         reloadMessages.value = true
     }
 
-    private fun loadThirdParty(channelId: String?, network: String?, webp: Boolean) {
+    private fun loadThirdParty(channelId: String?, network: String?, webp: Boolean, refresh: Boolean) {
         setJobs.forEach { it.cancel() }
         setJobs.clear()
         val generation = ++setGeneration
@@ -348,7 +349,8 @@ class ChatViewModel(
         fun load(source: Int, key: String, fetch: suspend () -> String, decode: suspend (String) -> EmoteSet) {
             val haveItems = synchronized(thirdPartyEmotes) { thirdPartyEmotes.any { it.source == source } }
             setJobs += viewModelScope.launch {
-                refreshEmoteSet(cache, key, haveItems, decode, fetch) { set ->
+                val bypassSnapshot = refresh && (key.endsWith(".stv") || key.endsWith(".bttv"))
+                refreshEmoteSet(cache, key, haveItems || bypassSnapshot, decode, fetch) { set ->
                     if (generation != setGeneration) return@refreshEmoteSet
                     if (source == Emote.CHANNEL_STV) channelSTVEmoteSetId = set.id
                     synchronized(thirdPartyEmotes) {
@@ -363,13 +365,13 @@ class ChatViewModel(
 
         with(playerRepository) {
             if (stv) {
-                load(Emote.GLOBAL_STV, "global.stv", { loadGlobalSTVEmoteSetResponse(network) }) {
+                load(Emote.GLOBAL_STV, "global.stv", { loadGlobalSTVEmoteSetResponse(network, refresh) }) {
                     EmoteSet(loadSTVEmoteSet(it, webp, true).second)
                 }
                 if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_STV, "$channelId.stv", {
-                    val raw = loadSTVUserResponse(network, channelId)
+                    val raw = loadSTVUserResponse(network, channelId, refresh)
                     val (id, items) = loadSTVUser(raw, webp)
-                    if (items.isNullOrEmpty() && !id.isNullOrBlank()) loadSTVEmoteSetResponse(network, id) else raw
+                    if (items.isNullOrEmpty() && !id.isNullOrBlank()) loadSTVEmoteSetResponse(network, id, refresh) else raw
                 }) {
                     // Older cache files may contain either the user envelope or the set itself.
                     val (id, items) = loadSTVUser(it, webp)
@@ -378,10 +380,10 @@ class ChatViewModel(
                 }
             }
             if (bttv) {
-                load(Emote.GLOBAL_BTTV, "global.bttv", { loadGlobalBTTVEmotesResponse(network) }) {
+                load(Emote.GLOBAL_BTTV, "global.bttv", { loadGlobalBTTVEmotesResponse(network, refresh) }) {
                     EmoteSet(loadGlobalBTTVEmotes(it, webp))
                 }
-                if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_BTTV, "$channelId.bttv", { loadBTTVEmotesResponse(network, channelId) }) {
+                if (!channelId.isNullOrBlank()) load(Emote.CHANNEL_BTTV, "$channelId.bttv", { loadBTTVEmotesResponse(network, channelId, refresh) }) {
                     EmoteSet(loadBTTVEmotes(it, webp))
                 }
             }
@@ -467,7 +469,7 @@ class ChatViewModel(
 
     fun reloadEmotes(channelId: String?, channelLogin: String?) {
         savedGlobalBadges = null
-        loadEmotes(channelId, channelLogin)
+        loadEmotes(channelId, channelLogin, refresh = true)
     }
 
     fun loadRecentMessages(networkLibrary: String?, useGQLRecentMessages: Boolean, recentMessagesUrl: String?, channelId: String?, channelLogin: String) {
@@ -698,6 +700,7 @@ class ChatViewModel(
 
     fun startLiveChat(channelId: String?, channelLogin: String) {
         stopLiveChat()
+        prefetchChannel.value = channelId ?: channelLogin
         started = true
         val gqlHeaders = TwitchApiHelper.getGQLHeaders(applicationContext, true)
         val helixHeaders = TwitchApiHelper.getHelixHeaders(applicationContext)
@@ -806,6 +809,7 @@ class ChatViewModel(
     }
 
     fun stopLiveChat() {
+        prefetchChannel.value = null
         if (started) {
             started = false
             if (chatReadIRCSocket != null) {
