@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.util.chat
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -13,31 +14,41 @@ import java.util.concurrent.atomic.AtomicInteger
 class EmotePrefetchTest {
     @Test fun channelSwitchCancelsAllWorkersAndFreesTheBudget() = runBlocking {
         assertTrue(EmotePrefetch.START_DELAY_MS in 2000L..3000L)
-        val ready = CompletableDeferred<Unit>()
-        val started = AtomicInteger()
         val running = AtomicInteger()
-        val jobs = List(2) {
-            launch {
-                EmotePrefetch.download(List(80) { "item$it" }) {
-                    started.incrementAndGet()
-                    if (running.incrementAndGet() == 3) ready.complete(Unit)
-                    try {
-                        awaitCancellation()
-                    } finally {
-                        running.decrementAndGet()
-                    }
+        val peak = AtomicInteger()
+        val ready = List(2) { CompletableDeferred<Unit>() }
+        val started = List(2) { AtomicInteger() }
+
+        fun channel(id: Int) = launch(start = CoroutineStart.UNDISPATCHED) {
+            EmotePrefetch.download(List(80) { "item$it" }) {
+                val count = running.incrementAndGet()
+                try {
+                    peak.updateAndGet { maxOf(it, count) }
+                    if (started[id].incrementAndGet() == 3) ready[id].complete(Unit)
+                    awaitCancellation()
+                } finally {
+                    running.decrementAndGet()
                 }
             }
         }
-        withTimeout(5000) { ready.await() }
-        jobs.forEach { it.cancel() }
-        jobs.forEach { it.cancelAndJoin() }
-        assertEquals(3, started.get())
-        assertEquals(0, running.get())
-        withTimeout(5000) {
-            EmotePrefetch.download(listOf("next")) { started.incrementAndGet() }
+
+        withTimeout<Unit>(10_000) {
+            val first = channel(0)
+            ready[0].await()
+            // A live second channel may acquire permits as soon as the first cancels.
+            // Count concurrent workers, not cumulative starts during the handover.
+            val second = channel(1)
+            first.cancelAndJoin()
+            ready[1].await()
+            assertEquals(3, running.get())
+            second.cancelAndJoin()
+            assertEquals(0, running.get())
+            assertEquals(3, peak.get())
+            assertEquals(listOf(3, 3), started.map { it.get() })
+            var next = 0
+            EmotePrefetch.download(listOf("next")) { next++ }
+            assertEquals(1, next)
         }
-        assertEquals(4, started.get())
     }
 
     @Test fun newVersionOutsideInitialPageIsWarmedFirst() {
