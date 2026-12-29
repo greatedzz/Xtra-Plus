@@ -1,9 +1,6 @@
 package com.github.andreyasadchy.xtra.ui.chat
 
 import android.content.Context
-import android.graphics.Color
-import android.view.Gravity
-import android.widget.TextView
 import android.widget.MultiAutoCompleteTextView
 import android.text.TextWatcher
 import com.github.andreyasadchy.xtra.util.chat.Effect
@@ -185,21 +182,37 @@ internal class EffectMenu(
     private val catalog: () -> EmoteCatalog,
     private val closeSearch: () -> Unit,
 ) {
-    private val buttons = linkedMapOf<String, TextView>()
     private val animate = ui.root.context.prefs().getBoolean(C.ANIMATED_EMOTES, true)
+    private val options = EffectOptions(ui.effectPreview, animate, ::toggle)
     private var current: Emote? = null
+    private var example: Emote? = null
+    private var lastTarget: String? = null
     private val watcher: TextWatcher = input.doAfterTextChanged { refresh() }
 
     init {
+        ui.effectChoices.itemAnimator = null
+        ui.effectChoices.adapter = options
+        ui.effectPreview.onFrame = {
+            val rows = ui.effectChoices
+            for (i in 0 until rows.childCount) {
+                rows.getChildAt(i).findViewById<View>(R.id.sample)?.invalidate()
+            }
+        }
         ui.menuEffects.setOnClickListener {
             closeSearch()
-            if (buttons.isEmpty()) buildChoices()
             show(true)
         }
         ui.menuTitle.setOnClickListener {
             if (ui.effectPanel.isVisible) show(false) else ui.menuRecent.performClick()
         }
         ui.effectReset.setOnClickListener { toggle(null) }
+        ui.effectOther.setOnClickListener {
+            val next = catalog().randomChannel7tv(current)
+            if (next != null) {
+                example = next
+                refresh()
+            }
+        }
     }
 
     fun hide() {
@@ -216,39 +229,20 @@ internal class EffectMenu(
         if (effects) refresh() else clearPreview()
     }
 
-    private fun buildChoices() {
-        val context = ui.root.context
-        val names = context.resources.getStringArray(R.array.effect_names)
-        val padding = (12 * context.resources.displayMetrics.density).toInt()
-        Effect.codes.entries.sortedBy { (code, _) -> when {
-            code.endsWith("!") -> 0
-            code.startsWith("ffz") -> 1
-            else -> 2
-        } }.forEach { (code, effect) ->
-            val button = TextView(context).apply {
-                setTextColor(Color.WHITE)
-                setBackgroundResource(R.drawable.emote_menu_pad)
-                gravity = Gravity.CENTER_VERTICAL
-                setPaddingRelative(padding, 0, padding, 0)
-                minHeight = padding * 4
-                isFocusable = true
-                tag = names[effect.ordinal] + "   " + code
-                setOnClickListener { toggle(code) }
-            }
-            buttons[code] = button
-            ui.effectChoices.addView(button)
-        }
-    }
-
-    private fun target(): Effect.Chain? {
+    private fun target(): Effect.Chain {
         val available = catalog()
         val end = input.selectionEnd.takeIf { it >= 0 } ?: input.length()
-        return Effect.target(input.text.toString(), end) { available[it] != null }
+        val text = input.text.toString()
+        return Effect.target(text, end) { available[it] != null } ?: Effect.pending(text, end)
     }
 
     private fun toggle(code: String?) {
-        val chain = target() ?: return
-        val next = chain.toggle(code)
+        val chain = target()
+        var next = chain.toggle(code)
+        if (chain.name.isEmpty() && next.isNotEmpty()) {
+            if (chain.start > 0 && !input.text[chain.start - 1].isWhitespace()) next = " $next"
+            if (chain.end < input.length() && !input.text[chain.end].isWhitespace()) next += " "
+        }
         input.text.replace(chain.start, chain.end, next)
         input.setSelection(chain.start + next.length)
         input.dismissDropDown()
@@ -258,33 +252,44 @@ internal class EffectMenu(
     fun refresh() {
         if (!ui.effectPanel.isVisible) return
         val chain = target()
-        val item = chain?.let { catalog()[it.name] }
-        val active = chain?.active.orEmpty()
+        val available = catalog()
+        if (lastTarget != chain.name) example = null
+        lastTarget = chain.name
+        example = example?.name?.let { available[it] }?.takeIf { it.source == Emote.CHANNEL_STV }
+        val item = example ?: available[chain.name]
+        val active = chain.active
         if (current !== item) {
             adapter.showPreview(ui.effectPreview, item)
             current = item
         }
         ui.effectPreview.isVisible = item != null
         ui.effectPreview.painter = if (active.isEmpty()) null else EffectPainter(active, animate)
-        ui.effectStatus.text = if (item == null) ui.root.context.getString(R.string.effect_select)
-            else ui.root.context.getString(R.string.effect_status, item.name, active.size)
-        ui.effectReset.isVisible = active.isNotEmpty()
-        for ((code, button) in buttons) {
-            button.isEnabled = item != null
-            button.alpha = if (item == null) 0.55f else 1f
-            button.isSelected = code in active
-            button.text = (if (button.isSelected) "✓  " else "") + button.tag
+        val context = ui.root.context
+        ui.effectStatus.text = when {
+            example != null -> context.getString(R.string.effect_example, example?.name)
+            item != null -> item.name
+            else -> context.getString(R.string.effect_select)
         }
+        ui.effectOther.isEnabled = available.hasAlternative7tv(item)
+        ui.effectOther.alpha = if (ui.effectOther.isEnabled) 1f else .55f
+        ui.effectStatus.isVisible = active.isEmpty()
+        ui.effectReset.isVisible = active.isNotEmpty()
+        if (active.isNotEmpty()) ui.effectReset.text = context.getString(R.string.effect_reset, active.size)
+        options.select(active)
     }
 
     private fun clearPreview() {
         current = null
+        example = null
+        lastTarget = null
         ui.effectPreview.painter = null
         adapter.showPreview(ui.effectPreview, null)
     }
 
     fun release() {
         input.removeTextChangedListener(watcher)
+        ui.effectChoices.adapter = null
+        ui.effectPreview.onFrame = null
         clearPreview()
     }
 }

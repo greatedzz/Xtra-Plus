@@ -48,7 +48,7 @@ class ChatImageSizeTest {
 
     class TestSettings : PreferenceFragmentCompat() {
         override fun onCreatePreferences(state: android.os.Bundle?, key: String?) {
-            setPreferencesFromResource(R.xml.chat_preferences, key)
+            setPreferencesFromResource(R.xml.plus_preferences, key)
         }
     }
 

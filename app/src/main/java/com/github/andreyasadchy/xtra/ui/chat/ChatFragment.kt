@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
 import android.util.TypedValue
+import com.github.andreyasadchy.xtra.util.chat.Effect
 import com.github.andreyasadchy.xtra.util.chat.installChatSend
 import android.view.LayoutInflater
 import android.view.View
@@ -991,7 +992,8 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     private fun sendMessage(replyId: String? = null, repeatText: String? = null): Boolean {
         val original = binding
         with(original) {
-            val text = repeatText ?: editText.text.toString().trim()
+            val draft = editText.text.toString().trim()
+            val text = repeatText ?: Effect.outgoing(draft, viewModel.menuCatalog.value)
             if (text.isEmpty() || !send.isEnabled) return false
             val track = PreviewLink.trackSend(text, replyId)
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editText.windowToken, 0)
@@ -1018,7 +1020,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
             ) { success ->
                 if ((track || repeatText != null) && _binding === original) {
                     send.isEnabled = true
-                    if (repeatText == null && success && editText.text.toString().trim() == text) clearDraft()
+                    if (repeatText == null && success && editText.text.toString().trim() == draft) clearDraft()
                 }
             }
             val lastIndex = synchronized(viewModel.chatMessages) { viewModel.chatMessages.lastIndex }

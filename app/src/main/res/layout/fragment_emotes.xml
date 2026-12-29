@@ -80,15 +80,18 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:background="@drawable/emote_menu_pad">
+            android:minHeight="52dp"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp">
             <com.github.andreyasadchy.xtra.ui.view.EffectPreview
                 android:id="@+id/effectPreview"
-                android:layout_width="100dp"
-                android:layout_height="48dp"
+                android:layout_width="56dp"
+                android:layout_height="44dp"
                 android:padding="4dp"
-                android:scaleType="fitCenter" />
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
             <TextView
                 android:id="@+id/effectStatus"
                 android:layout_width="0dp"
@@ -96,28 +99,42 @@
                 android:layout_weight="1"
                 android:padding="5dp"
                 android:ellipsize="end"
-                android:maxLines="2"
-                android:textSize="13sp"
-                android:textColor="#EEE8FF" />
+                android:maxLines="4"
+                android:textSize="12sp"
+                android:textColor="#B2AEBE" />
             <TextView
                 android:id="@+id/effectReset"
                 style="@style/EmoteMenuButton"
+                android:layout_height="48dp"
+                android:textColor="#D6BDFF"
+                android:background="?android:selectableItemBackground"
+                android:textSize="13sp"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/effectOther"
                 android:layout_width="wrap_content"
-                android:layout_weight="0"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
-                android:text="@string/effect_reset" />
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:maxWidth="132dp"
+                android:gravity="center"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:textColor="#F4F2FA"
+                android:fontFamily="sans-serif-medium"
+                android:textSize="13sp"
+                android:background="@drawable/effect_other"
+                android:focusable="true"
+                android:text="@string/effect_other" />
         </LinearLayout>
-        <ScrollView
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/effectChoices"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
-            <LinearLayout
-                android:id="@+id/effectChoices"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+            android:layout_weight="1"
+            android:scrollbars="vertical"
+            android:overScrollMode="ifContentScrolls"
+            app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

@@ -26,6 +26,13 @@
         android:id="@+id/action_global_uiSettingsFragment"
         app:destination="@id/uiSettingsFragment" />
     <fragment
+        android:id="@+id/plusSettingsFragment"
+        android:name="com.github.andreyasadchy.xtra.ui.settings.SettingsActivity$PlusSettingsFragment"
+        android:label="@string/app_name" />
+    <action
+        android:id="@+id/action_global_plusSettingsFragment"
+        app:destination="@id/plusSettingsFragment" />
+    <fragment
         android:id="@+id/chatSettingsFragment"
         android:name="com.github.andreyasadchy.xtra.ui.settings.SettingsActivity$ChatSettingsFragment"
         android:label="@string/chat_settings" />

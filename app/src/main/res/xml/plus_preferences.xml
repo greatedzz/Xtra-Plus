@@ -1,0 +1,99 @@
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/emote_cache_title"
+        app:iconSpaceReserved="false" />
+
+    <ListPreference
+        android:key="emote_cache_size"
+        android:title="@string/emote_cache_size"
+        android:defaultValue="250"
+        android:entries="@array/emote_cache_entries"
+        android:entryValues="@array/emote_cache_values"
+        app:iconSpaceReserved="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="true"
+        android:key="chat_prefetch_emotes"
+        android:title="@string/chat_prefetch_emotes"
+        android:summary="@string/chat_prefetch_emotes_summary"
+        app:iconSpaceReserved="false" />
+
+    <SwitchPreferenceCompat
+        android:key="emote_wifi_only"
+        android:title="@string/emote_wifi_only"
+        android:summary="@string/emote_wifi_summary"
+        android:dependency="chat_prefetch_emotes"
+        android:defaultValue="false"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="emote_cache_usage"
+        android:title="@string/emote_cache_title"
+        android:selectable="false"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="emote_cache_clear"
+        android:title="@string/emote_cache_clear"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:title="@string/plus_settings_chat"
+        app:iconSpaceReserved="false" />
+
+    <ListPreference
+        android:defaultValue="compact"
+        android:entries="@array/chatImageSizeEntries"
+        android:entryValues="@array/chatImageSizeValues"
+        android:key="chat_image_size"
+        android:title="@string/chat_image_size"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false"
+        app:useSimpleSummaryProvider="true" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="chat_unlimited_previews"
+        android:title="@string/chat_unlimited_previews"
+        android:summary="@string/chat_unlimited_previews_warning"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:key="chat_mention_sound"
+        android:title="@string/mention_sound"
+        android:summary="@string/disabled"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:title="@string/plus_settings_network"
+        app:iconSpaceReserved="false" />
+
+    <Preference
+        android:key="plus_emote_proxy"
+        android:title="@string/plus_proxy_title"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <SwitchPreferenceCompat
+        android:defaultValue="false"
+        android:key="plus_diagnostics"
+        android:title="@string/plus_logging"
+        android:summary="@string/plus_logging_desc"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:key="plus_copy_log"
+        android:dependency="plus_diagnostics"
+        android:title="@string/plus_copy_log"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
+</androidx.preference.PreferenceScreen>

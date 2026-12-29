@@ -119,9 +119,11 @@
     <string name="mention_enabled">Enabled for @mentions and replies · up to 3 seconds</string>
     <string name="chat_prefetch_emotes">Preload channel emotes</string>
     <string name="chat_prefetch_emotes_summary">Cache up to 80 recent and channel emotes at a time. Uses mobile data unless Wi-Fi only is enabled.</string>
-    <string name="effect_reset">Reset</string>
-    <string name="effect_select">Select an emote or move the cursor after it</string>
-    <string name="effect_status">%1$s · %2$d selected</string>
+    <string name="effect_reset">Reset (%1$d)</string>
+    <string name="effect_select">Place the emote before or after the code. The order is fixed when you send.</string>
+    <string name="effect_example">Sample · %1$s</string>
+    <string name="effect_other">Change emote</string>
+    <string name="effect_plus_group">Plus codes</string>
     <string-array name="effect_names">
         <item>Wider</item>
         <item>Double width</item>
@@ -498,8 +500,11 @@
     <string name="update_settings">Update settings</string>
     <string name="playback_settings">Playback</string>
     <string name="chat_settings">Chat</string>
+    <string name="plus_settings_summary">Emote cache and proxy, previews, mention sound and logs</string>
+    <string name="plus_settings_chat">Chat images and sound</string>
+    <string name="plus_settings_network">Proxy and diagnostics</string>
     <string name="plus_device_title">Xtra+ test build</string>
-    <string name="plus_device_warning">The main device used for testing was a Vivo X200 Pro running Android 16. Other models have not been verified.</string>
+    <string name="plus_device_warning">Tested on Vivo X200 Pro (Android 16). Stable performance on other models is not guaranteed.</string>
     <string name="plus_proxy_title">7TV and BetterTTV emote proxy</string>
     <string name="plus_proxy_summary">%1$s. Only emote lists and images are routed through this proxy. Chat and playback keep their own settings.</string>
     <string name="plus_edit">Edit</string>

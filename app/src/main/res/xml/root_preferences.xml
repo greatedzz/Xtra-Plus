@@ -2,6 +2,13 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Preference
+        android:key="plus_settings"
+        android:icon="@mipmap/ic_launcher"
+        android:title="@string/app_name"
+        android:summary="@string/plus_settings_summary"
+        app:singleLineTitle="false" />
+
+    <Preference
         android:key="plus_device"
         android:icon="@android:drawable/ic_dialog_alert"
         android:title="@string/plus_device_title"
@@ -48,35 +55,6 @@
     <Preference
         android:key="chat_settings"
         android:title="@string/chat_settings"
-        app:iconSpaceReserved="false"
-        app:singleLineTitle="false" />
-
-    <SwitchPreferenceCompat
-        android:defaultValue="false"
-        android:key="chat_unlimited_previews"
-        android:title="@string/chat_unlimited_previews"
-        android:summary="@string/chat_unlimited_previews_warning"
-        app:iconSpaceReserved="false"
-        app:singleLineTitle="false" />
-
-    <Preference
-        android:key="plus_emote_proxy"
-        android:title="@string/plus_proxy_title"
-        app:iconSpaceReserved="false"
-        app:singleLineTitle="false" />
-
-    <SwitchPreferenceCompat
-        android:defaultValue="false"
-        android:key="plus_diagnostics"
-        android:title="@string/plus_logging"
-        android:summary="@string/plus_logging_desc"
-        app:iconSpaceReserved="false"
-        app:singleLineTitle="false" />
-
-    <Preference
-        android:key="plus_copy_log"
-        android:dependency="plus_diagnostics"
-        android:title="@string/plus_copy_log"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 

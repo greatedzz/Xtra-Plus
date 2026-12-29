@@ -99,15 +99,17 @@
     <string name="mention_enabled">Включён для @упоминаний и ответов · до 3 секунд</string>
     <string name="chat_prefetch_emotes">Предзагрузка смайлов канала</string>
     <string name="chat_prefetch_emotes_summary">Сохраняет до 80 смайлов за один раз, начиная с недавних. Может расходовать мобильный трафик. Включите «Только по Wi-Fi», чтобы его сэкономить.</string>
-    <string name="effect_reset">Сбросить</string>
-    <string name="effect_select">Выбери смайл или поставь курсор после него</string>
-    <string name="effect_status">%1$s · выбрано %2$d</string>
+    <string name="effect_reset">Сбросить (%1$d)</string>
+    <string name="effect_select">Смайлик можно поставить до или после кода. При отправке порядок исправится.</string>
+    <string name="effect_example">Пример · %1$s</string>
+    <string name="effect_other">Другой смайлик</string>
+    <string name="effect_plus_group">Коды с плюсом</string>
     <string-array name="effect_names">
         <item>Шире</item>
         <item>Вдвое шире</item>
         <item>Зеркально</item>
         <item>Вверх ногами</item>
-        <item>Без отступа</item>
+        <item>Вплотную</item>
         <item>Проклятый</item>
         <item>Влево</item>
         <item>Вправо</item>
@@ -478,8 +480,11 @@
     <string name="update_settings">Настройки обновления</string>
     <string name="playback_settings">Воспроизведение</string>
     <string name="chat_settings">Чат</string>
-    <string name="plus_device_title">Тестовая версия Xtra+</string>
-    <string name="plus_device_warning">Основная проверка на телефоне проводилась на Vivo X200 Pro с Android 16. Работа на других моделях пока не подтверждена.</string>
+    <string name="plus_settings_summary">Кеш и прокси смайлов, превью, звук упоминания и журнал</string>
+    <string name="plus_settings_chat">Изображения и звук в чате</string>
+    <string name="plus_settings_network">Прокси и диагностика</string>
+    <string name="plus_device_title">Тестовая сборка Xtra+</string>
+    <string name="plus_device_warning">Проверено на Vivo X200 Pro (Android 16). Стабильная работа на других моделях не гарантируется</string>
     <string name="plus_proxy_title">Прокси для смайлов 7TV и BetterTTV</string>
     <string name="plus_proxy_summary">%1$s. Только каталоги и изображения смайлов. Трансляция и чат используют свои настройки.</string>
     <string name="plus_edit">Изменить</string>

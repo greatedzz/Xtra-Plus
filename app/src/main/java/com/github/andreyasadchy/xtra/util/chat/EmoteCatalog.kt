@@ -57,6 +57,20 @@ internal class EmoteCatalog(
 
     operator fun get(name: String): Emote? = byName[name]
 
+    fun hasAlternative7tv(current: Emote?): Boolean {
+        val choices = groups[Section.SEVEN_TV].orEmpty()
+        return choices.size > 1 || (choices.isNotEmpty() && choices.first() != current)
+    }
+
+    fun randomChannel7tv(previous: Emote?): Emote? {
+        val choices = groups[Section.SEVEN_TV].orEmpty()
+        if (choices.size <= 1) return choices.firstOrNull()
+        val index = choices.indexOf(previous)
+        if (index < 0) return choices.random()
+        val draw = kotlin.random.Random.nextInt(choices.size - 1)
+        return choices[if (draw >= index) draw + 1 else draw]
+    }
+
     fun used(text: String): List<String> = text.split(whitespace).filter { it in byName }.distinct()
 
     companion object {

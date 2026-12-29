@@ -14,6 +14,7 @@ import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.databinding.FragmentEmotesBinding
 import com.github.andreyasadchy.xtra.model.chat.ChatMessage
 import com.github.andreyasadchy.xtra.model.chat.Emote
+import com.github.andreyasadchy.xtra.ui.chat.EffectOptions
 import com.github.andreyasadchy.xtra.ui.chat.EffectMenu
 import com.github.andreyasadchy.xtra.ui.chat.EmotesAdapter
 import org.junit.Assert.*
@@ -82,6 +83,80 @@ class EmoteEffectsTest {
         for (image in result.images) assertEquals(".", result.builder.substring(image.start, image.end))
     }
 
+    private fun choose(ui: FragmentEmotesBinding, code: String) {
+        val options = ui.effectChoices.adapter as EffectOptions
+        val row = options.onCreateViewHolder(ui.effectChoices, 0)
+        options.onBindViewHolder(row, options.codes.indexOf(code))
+        assertTrue(row.ui.code.text.endsWith(code))
+        row.ui.choice.performClick()
+    }
+
+    @Test fun prefixCodesMoveOnlyForKnownEmotesAndPreserveSuffixes() {
+        val catalog = EmoteCatalog(items, emptyList())
+        fun sent(text: String) = Effect.outgoing(text, catalog)
+        assertEquals("First w! +spin  ok Second h!", sent("w! +spin First  ok h! Second"))
+        assertEquals("First w! Second +spin", sent("First w! Second +spin"))
+        val prefix = "w! First h!"
+        val edit = Effect.target(prefix, prefix.length) { catalog[it] != null }!!
+        assertEquals(listOf("w!", "h!"), edit.active)
+        assertEquals("First h!", edit.toggle("w!"))
+        assertEquals("First", edit.toggle(null))
+        val pair = "First w! Second"
+        assertTrue(Effect.target(pair, pair.length) { catalog[it] != null }!!.active.isEmpty())
+        for (text in listOf("w! unknown", "hey! First", "/me w! First", "https://example.org/w! First", "+spin")) {
+            assertEquals(text, sent(text))
+        }
+    }
+
+    @Test fun randomExamplesUseOnlyChannel7TVAndKeepTheDraft() {
+        val ui = FragmentEmotesBinding.inflate(LayoutInflater.from(context))
+        val adapter = EmotesAdapter(Fragment(), "Channel", "4", "0") {}
+        val input = MultiAutoCompleteTextView(context)
+        val catalog = EmoteCatalog(items + Emote("Global", source = Emote.GLOBAL_STV), listOf(Emote("Native")))
+        val panel = EffectMenu(ui, adapter, input, { catalog }) {}
+        ui.menuEffects.performClick()
+        choose(ui, "w!")
+        choose(ui, "+spin")
+        assertEquals("w! +spin", input.text.toString())
+        var previous: CharSequence? = null
+        repeat(30) {
+            assertTrue(ui.effectOther.performClick())
+            val name = ui.effectPreview.contentDescription
+            assertTrue(name == "First" || name == "Top")
+            assertNotEquals(previous, name)
+            previous = name
+            assertEquals("w! +spin", input.text.toString())
+        }
+        ui.effectReset.performClick()
+        assertEquals("", input.text.toString())
+        panel.release()
+        assertNull(ui.effectChoices.adapter)
+        val empty = EmoteCatalog(items.takeLast(1), emptyList())
+        assertNull(empty.randomChannel7tv(null))
+        val single = EmoteCatalog(items.take(1), emptyList())
+        assertEquals("First", single.randomChannel7tv(null)?.name)
+        assertFalse(single.hasAlternative7tv(items[0]))
+    }
+
+    @Test fun everyRowDrawsAnOfflineSampleAndExactlyThreeHeadings() {
+        val ui = FragmentEmotesBinding.inflate(LayoutInflater.from(context))
+        val options = EffectOptions(ui.effectPreview, false) {}
+        val row = options.onCreateViewHolder(ui.effectChoices, 0)
+        var groups = 0
+        repeat(options.itemCount) {
+            options.onBindViewHolder(row, it)
+            if (row.ui.groupTitle.visibility == android.view.View.VISIBLE) groups++
+            val sample = row.ui.sample
+            sample.layout(0, 0, 168, 96)
+            val image = Bitmap.createBitmap(168, 96, Bitmap.Config.ARGB_8888)
+            sample.draw(Canvas(image))
+            val pixels = IntArray(168 * 96)
+            image.getPixels(pixels, 0, 168, 0, 0, 168, 96)
+            assertTrue(options.codes[it], pixels.any { color -> color != Color.TRANSPARENT })
+        }
+        assertEquals(3, groups)
+    }
+
     @Test fun editResetAndToggleInMiddleOfDraft() {
         val ui = FragmentEmotesBinding.inflate(LayoutInflater.from(context))
         val adapter = EmotesAdapter(Fragment(), "Channel", "4", "0") {}
@@ -89,17 +164,16 @@ class EmoteEffectsTest {
         val catalog = EmoteCatalog(items, emptyList())
         val panel = EffectMenu(ui, adapter, input, { catalog }) {}
         ui.menuEffects.performClick()
-        assertFalse(ui.effectChoices.getChildAt(0).isEnabled)
+        assertEquals(34, ui.effectChoices.adapter!!.itemCount)
         assertEquals("", input.text.toString())
         input.setText("First w! s!  Second +spin")
         input.setSelection(0)
         panel.refresh()
-        assertFalse(ui.effectChoices.getChildAt(0).isEnabled)
+        assertEquals(android.view.View.GONE, ui.effectReset.visibility)
         input.setSelection(5)
         panel.refresh()
         fun press(code: String) {
-            (0 until ui.effectChoices.childCount).map { ui.effectChoices.getChildAt(it) as TextView }
-                .single { it.text.endsWith("   $code") }.performClick()
+            choose(ui, code)
         }
         press("w!")
         assertEquals("First s!  Second +spin", input.text.toString())

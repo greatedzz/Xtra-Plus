@@ -30,17 +30,59 @@ internal enum class Effect(vararg val tokens: String) {
             while (index >= 0 && words[index].value in codes) index--
             if (index < 0 || !available(words[index].value)) return null
             val base = words[index]
-            val active = words.drop(index + 1).takeWhile { it.value in codes }
-            return Chain(base.value, base.range.last + 1, (active.lastOrNull() ?: base).range.last + 1, active.map { it.value })
+            val suffix = words.drop(index + 1).takeWhile { it.value in codes }
+            var first = index
+            while (first > 0 && words[first - 1].value in codes) first--
+            if (first > 0 && available(words[first - 1].value)) first = index
+            val prefix = words.subList(first, index)
+            return Chain(base.value, prefix.firstOrNull()?.range?.first ?: (base.range.last + 1),
+                (suffix.lastOrNull() ?: base).range.last + 1, (prefix + suffix).map { it.value }, prefix.isNotEmpty())
+        }
+
+        // Only move standalone prefix codes next to a known emote. Suffixes belong
+        // to the preceding emote, even when another emote immediately follows.
+        fun outgoing(text: String, catalog: EmoteCatalog): String {
+            if (text.startsWith("/") || text.startsWith(".") ||
+                ('!' !in text && '+' !in text && "ffz" !in text)) return text
+            val words = token.findAll(text).toList()
+            var index = 0
+            val result = StringBuilder(text)
+            while (index < words.size) {
+                if (words[index].value !in codes) {
+                    index++
+                    continue
+                }
+                val start = index
+                while (index < words.size && words[index].value in codes) index++
+                if (index == words.size || (start > 0 && catalog[words[start - 1].value] != null)) continue
+                val emote = words[index]
+                if (catalog[emote.value] == null) continue
+                val from = words[start].range.first
+                val split = words[index - 1].range.last + 1
+                val separator = text.substring(split, emote.range.first)
+                result.replace(from, emote.range.last + 1, emote.value + separator + text.substring(from, split))
+            }
+            return result.toString()
+        }
+
+        fun pending(message: String, cursor: Int): Chain {
+            val words = token.findAll(message).takeWhile { it.range.first < cursor }.toList()
+            val active = words.takeLastWhile { it.value in codes }
+            if (active.isEmpty()) {
+                val at = maxOf(cursor, words.lastOrNull()?.range?.last?.plus(1) ?: 0)
+                return Chain("", at, at, emptyList())
+            }
+            return Chain("", active.first().range.first, active.last().range.last + 1, active.map { it.value })
         }
     }
 
-    class Chain(val name: String, val start: Int, val end: Int, val active: List<String>) {
+    class Chain(val name: String, val start: Int, val end: Int, val active: List<String>, private val includesName: Boolean = false) {
         fun toggle(code: String?): String {
             require(code == null || code in codes)
             val next = active.toMutableList()
             if (code == null) next.clear() else if (!next.remove(code)) next.add(code)
-            return if (next.isEmpty()) "" else next.joinToString(" ", " ")
+            val suffix = if (next.isEmpty()) "" else next.joinToString(" ", if (name.isEmpty()) "" else " ")
+            return if (includesName) name + suffix else suffix
         }
     }
 }

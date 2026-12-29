@@ -5,6 +5,7 @@ import android.os.Looper
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.ListPreference
 import androidx.preference.Preference
+import androidx.preference.PreferenceManager
 import androidx.preference.SwitchPreferenceCompat
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.XtraApp
@@ -48,13 +49,32 @@ class EmoteCacheSettingsTest {
         fail("Cache settings did not update")
     }
 
-    @Test fun defaultSizeResizeAndClearInChatSettings() {
+    @Test fun plusSectionIsFirstAndOwnsAllCustomSettingsWithoutDuplicates() {
+        val context = android.view.ContextThemeWrapper(org.robolectric.RuntimeEnvironment.getApplication(), R.style.DarkTheme)
+        fun screen(xml: Int) = PreferenceManager(context).inflateFromResource(context, xml, null)
+        val root = screen(R.xml.root_preferences)
+        val chat = screen(R.xml.chat_preferences)
+        val plus = screen(R.xml.plus_preferences)
+        assertEquals("plus_settings", root.getPreference(0).key)
+        assertEquals("Тестовая сборка Xtra+", root.findPreference<Preference>("plus_device")!!.title)
+        assertNotNull(root.findPreference<Preference>("chat_settings"))
+        assertNotNull(chat.findPreference<Preference>("chat_timestamps"))
+        for (key in listOf("chat_mention_sound", "chat_image_size", "chat_unlimited_previews", "plus_emote_proxy",
+            "plus_diagnostics", "plus_copy_log", "emote_cache_size", "chat_prefetch_emotes", "emote_wifi_only",
+            "emote_cache_usage", "emote_cache_clear")) {
+            assertNull(key, root.findPreference<Preference>(key))
+            assertNull(key, chat.findPreference<Preference>(key))
+            assertNotNull(key, plus.findPreference<Preference>(key))
+        }
+    }
+
+    @Test fun defaultSizeResizeAndClearInPlusSettings() {
         val controller = Robolectric.buildActivity(FragmentActivity::class.java)
         val host = controller.get()
         host.setTheme(R.style.DarkTheme)
         controller.setup()
         try {
-            val screen = SettingsActivity.ChatSettingsFragment()
+            val screen = SettingsActivity.PlusSettingsFragment()
             host.supportFragmentManager.beginTransaction().add(android.R.id.content, screen).commitNow()
             val size = screen.findPreference<ListPreference>(C.EMOTE_CACHE_SIZE)!!
             val wifi = screen.findPreference<SwitchPreferenceCompat>(C.EMOTE_WIFI_ONLY)!!

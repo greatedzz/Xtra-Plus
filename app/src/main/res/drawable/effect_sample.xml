@@ -1,0 +1,15 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="40dp" android:height="40dp"
+    android:viewportWidth="80" android:viewportHeight="80">
+    <!-- Local menu example. Never a token in the chat catalog. -->
+    <path android:fillColor="#EE852A" android:pathData="M6,39 L4,12 Q4,5 12,8 L29,16 Q39,12 50,16 L68,5 Q75,1 74,11 L73,37 C85,74 49,77 35,75 C11,74 -3,58 6,39Z"/>
+    <path android:fillColor="#FFCC50" android:pathData="M7,38 L6,12 Q6,7 12,10 L29,18 Q40,14 51,18 L69,7 Q73,6 72,13 L71,35 C84,65 53,72 33,70 Q-2,66 7,38Z"/>
+    <path android:fillColor="#F47468" android:pathData="M11,30 L10,15 L23,21 Z M56,20 L68,12 L67,28Z"/>
+    <path android:fillColor="#ED8727" android:pathData="M30,18 L35,27 L36,17 M41,17 L44,25 L47,17"/>
+    <path android:fillColor="#FFF3BC" android:pathData="M10,49 Q30,43 39,50 Q60,40 73,47 Q74,69 39,71 Q15,69 10,49"/>
+    <path android:fillColor="#211B30" android:pathData="M3,31 Q18,28 37,32 L44,32 Q57,27 77,30 L76,35 L72,36 Q70,51 57,50 Q47,50 44,38 Q40,36 36,38 Q32,52 18,50 Q8,50 7,36 L3,35Z M25,54 Q44,62 59,50 Q57,66 44,66 Q30,65 25,54"/>
+    <path android:fillColor="#8978FF" android:pathData="M11,34 L23,33 L14,43 L12,41 Z M49,34 L63,32 L53,43 L50,40 Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M26,34 L29,34 L19,45 L16,45Z M66,33 L69,33 L58,45 L55,45Z"/>
+    <path android:fillColor="#F45A80" android:pathData="M44,60 Q52,56 57,57 L60,63 C64,72 53,78 49,69Z"/>
+    <path android:fillColor="#FFFFFF" android:pathData="M69,18 L71,25 L79,27 L71,29 L69,36 L67,29 L60,27 L67,25Z"/>
+</vector>
