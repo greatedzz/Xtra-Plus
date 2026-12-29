@@ -35,8 +35,15 @@ internal class EmotesAdapter(
     private val clickListener: (Emote) -> Unit,
 ) : ListAdapter<Row, RecyclerView.ViewHolder>(object : DiffUtil.ItemCallback<Row>() {
     override fun areItemsTheSame(oldItem: Row, newItem: Row) = oldItem == newItem
-    override fun areContentsTheSame(oldItem: Row, newItem: Row) =
-        if (oldItem is Row.Cell && newItem is Row.Cell) oldItem.emote === newItem.emote else oldItem == newItem
+    override fun areContentsTheSame(oldItem: Row, newItem: Row): Boolean {
+        if (oldItem !is Row.Cell || newItem !is Row.Cell) return oldItem == newItem
+        // Emote.equals only compares names. A replacement may keep the alias but change the image.
+        val a = oldItem.emote
+        val b = newItem.emote
+        return a.name == b.name && a.source == b.source && a.localData == b.localData &&
+                a.url1x == b.url1x && a.url2x == b.url2x && a.url3x == b.url3x && a.url4x == b.url4x &&
+                a.format == b.format && a.isAnimated == b.isAnimated && a.isOverlayEmote == b.isOverlayEmote
+    }
 }) {
     override fun getItemViewType(position: Int) = if (getItem(position) is Row.Cell) 1 else 0
 

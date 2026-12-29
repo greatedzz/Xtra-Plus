@@ -92,6 +92,9 @@ class EmoteEffectsTest {
         assertFalse(ui.effectChoices.getChildAt(0).isEnabled)
         assertEquals("", input.text.toString())
         input.setText("First w! s!  Second +spin")
+        input.setSelection(0)
+        panel.refresh()
+        assertFalse(ui.effectChoices.getChildAt(0).isEnabled)
         input.setSelection(5)
         panel.refresh()
         fun press(code: String) {
@@ -105,6 +108,9 @@ class EmoteEffectsTest {
         ui.effectReset.performClick()
         assertEquals("First  Second +spin", input.text.toString())
         assertTrue(ui.menuEffects.isSelected)
+        panel.hide()
+        assertFalse(ui.menuEffects.isSelected)
+        assertEquals("First  Second +spin", input.text.toString())
         panel.release()
     }
 }

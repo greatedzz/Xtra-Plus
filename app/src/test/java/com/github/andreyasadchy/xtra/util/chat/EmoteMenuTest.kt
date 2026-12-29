@@ -107,6 +107,17 @@ class EmoteMenuTest {
         section(EmoteCatalog.Section.RECENT)
     }
 
+    @Test fun distinguishEmptyChannelSetsFromServiceErrors() = kotlinx.coroutines.runBlocking {
+        val app = RuntimeEnvironment.getApplication() as XtraApp
+        val repository = app.xtraModule.playerRepository
+        val channel = """{"emote_set":{"id":"channel-set","emotes":[]}}"""
+        assertEquals("channel-set", repository.loadSTVUser(channel, true).first)
+        val empty = """{"channelEmotes":[],"sharedEmotes":[]}"""
+        assertTrue(repository.loadBTTVEmotes(empty, true).isEmpty())
+        val error = """{"error":"unavailable"}"""
+        assertTrue(runCatching { repository.loadBTTVEmotes(error, true) }.exceptionOrNull() is IllegalArgumentException)
+    }
+
     @Test fun persistedHistorySurvivesReopeningAndUsesRoomLimit() {
         val app = RuntimeEnvironment.getApplication()
         val name = "emote-menu-test.db"

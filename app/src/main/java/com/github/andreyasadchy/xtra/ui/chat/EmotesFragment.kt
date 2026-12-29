@@ -49,7 +49,7 @@ class EmotesFragment : Fragment(R.layout.fragment_emotes) {
         val menu = EmoteMenu(binding, adapter, chat::deleteLastToken)
         effects = EffectMenu(binding, adapter, chat.messageInput, { viewModel.menuCatalog.value }, ::closeSearch)
         viewLifecycleOwner.lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 combine(viewModel.menuCatalog, viewModel.recentEmotes) { catalog, recent -> catalog to recent }
                     .collect { (catalog, recent) ->
                         menu.update(catalog, recent)
@@ -59,7 +59,12 @@ class EmotesFragment : Fragment(R.layout.fragment_emotes) {
         }
     }
 
-    fun closeSearch() {
+    fun hideMenu() {
+        closeSearch()
+        effects?.hide()
+    }
+
+    private fun closeSearch() {
         val search = view?.findViewById<View>(R.id.menuSearch) ?: return
         if (search.hasFocus()) {
             (search.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
@@ -197,6 +202,10 @@ internal class EffectMenu(
         ui.effectReset.setOnClickListener { toggle(null) }
     }
 
+    fun hide() {
+        if (ui.effectPanel.isVisible) show(false)
+    }
+
     private fun show(effects: Boolean) = with(ui) {
         menuEffects.isSelected = effects
         menuTitle.isSelected = !effects
@@ -233,7 +242,7 @@ internal class EffectMenu(
 
     private fun target(): Effect.Chain? {
         val available = catalog()
-        val end = input.selectionEnd.takeIf { it > 0 } ?: input.length()
+        val end = input.selectionEnd.takeIf { it >= 0 } ?: input.length()
         return Effect.target(input.text.toString(), end) { available[it] != null }
     }
 

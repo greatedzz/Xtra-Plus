@@ -1084,7 +1084,7 @@ class PlayerRepository(
 
     suspend fun loadSTVUser(response: String, useWebp: Boolean): Pair<String?, List<Emote>?> = withContext(Dispatchers.IO) {
         val response = json.decodeFromString<STVChannelResponse>(response)
-        Pair(response.emoteSetId, response.emoteSet?.emotes?.let { parseSTVEmotes(it, useWebp, Emote.CHANNEL_STV) })
+        Pair(response.emoteSetId ?: response.emoteSet?.id, response.emoteSet?.emotes?.let { parseSTVEmotes(it, useWebp, Emote.CHANNEL_STV) })
     }
 
     private fun parseSTVEmotes(response: List<STVEmoteSetResponse.Emote>, useWebp: Boolean, source: Int): List<Emote> {
@@ -1355,10 +1355,11 @@ class PlayerRepository(
 
     suspend fun loadBTTVEmotes(response: String, useWebp: Boolean): List<Emote> = withContext(Dispatchers.IO) {
         val response = json.decodeFromString<Map<String, JsonElement>>(response)
+        // Do not replace a valid cached set with an HTTP-200 error envelope.
+        val sets = listOfNotNull(response["channelEmotes"] as? JsonArray, response["sharedEmotes"] as? JsonArray)
+        require(sets.isNotEmpty())
         parseBTTVEmotes(
-            response.entries.filter { it.key != "bots" && it.value is JsonArray }.map { entry ->
-                (entry.value as JsonArray).map { json.decodeFromJsonElement<BTTVResponse>(it) }
-            }.flatten(),
+            sets.flatMap { set -> set.map { json.decodeFromJsonElement<BTTVResponse>(it) } },
             useWebp,
             Emote.CHANNEL_BTTV
         )
