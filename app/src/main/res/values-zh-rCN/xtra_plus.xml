@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">表情缓存 (7TV / BTTV)</string>
+    <string name="emote_cache_size">表情缓存大小</string>
+    <string name="emote_wifi_only">仅在 Wi-Fi 下预加载表情</string>
+    <string name="emote_wifi_summary">使用移动数据时仍会加载可见的表情。</string>
+    <string name="emote_cache_usage">已用 %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">本次会话 · %1$d%% 来自缓存\n缓存 %2$d 次 / 网络 %3$d 次</string>
+    <string name="emote_cache_empty">本次会话尚未请求表情</string>
+    <string name="emote_cache_clear">清空表情缓存</string>
+    <string name="emote_cache_error">无法更新表情缓存</string>
+    <string name="plus_sending">正在发送链接…</string>
+    <string name="plus_wait_echo">正在等待链接出现在聊天中…</string>
+    <string name="plus_no_echo">8 秒后仍未看到链接。请先查看聊天再重发。</string>
+    <string name="plus_unconfirmed">未收到 Twitch 确认。请先查看聊天再重发。</string>
+    <string name="plus_rejected">Twitch 拒绝了消息。请查看频道规则。</string>
+    <string name="plus_duplicate">Twitch 拦截了重复消息。</string>
+    <string name="plus_links">Twitch 拦截了链接。请查看频道规则。</string>
+    <string name="plus_moderation">消息已被暂扣或拒绝。请勿重发。</string>
+    <string name="plus_rate">Twitch 限制了发言频率。请稍候。</string>
+    <string name="plus_rules">频道设置限制了消息发送。</string>
+    <string name="plus_auth">无法发送。请检查 Twitch 登录状态和权限。</string>
+    <string name="plus_integrity">Twitch 无法验证客户端。</string>
+    <string name="plus_too_long">消息太长。请缩短后再发送。</string>
+    <string name="plus_offline">聊天已断开。请检查网络连接。</string>
+    <string name="copy_and_send">复制并发送</string>
+    <string name="mention_sound">提及提示音</string>
+    <string name="mention_choose">选择音频文件</string>
+    <string name="mention_play">播放提示音</string>
+    <string name="mention_error">音频文件不可用</string>
+    <string name="mention_enabled">有人 @ 你或回复你时播放 · 最长 3 秒</string>
+    <string name="chat_prefetch_emotes">预加载频道表情</string>
+    <string name="chat_prefetch_emotes_summary">每次最多缓存 80 个最近使用的表情和频道表情。未开启仅限 Wi-Fi 时会使用移动数据。</string>
+    <string name="effect_reset">重置（%1$d）</string>
+    <string name="effect_select">表情可放在代码前后，发送时会自动调整顺序。</string>
+    <string name="effect_example">示例 · %1$s</string>
+    <string name="effect_other">换个表情</string>
+    <string name="effect_plus_group">Plus 代码</string>
+    <string name="emote_menu_title">表情</string>
+    <string name="emote_menu_effects">特效</string>
+    <string name="emote_menu_search">搜索表情</string>
+    <string name="emote_menu_backspace">删除最后一个词</string>
+    <string name="emote_menu_channel">频道</string>
+    <string name="emote_menu_name">%1$s · 频道 %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">发送过的表情会显示在这里</string>
+    <string name="emote_menu_empty">没有可用表情</string>
+    <string name="emote_menu_no_match">无匹配结果</string>
+    <string name="emote_menu_clear">清空搜索</string>
+    <string name="plus_settings_summary">表情缓存与代理、预览、提及提示音和日志</string>
+    <string name="plus_settings_chat">聊天图片与声音</string>
+    <string name="plus_settings_network">代理与诊断</string>
+    <string name="plus_device_title">Xtra+ 测试版</string>
+    <string name="plus_device_warning">已在 Vivo X200 Pro（Android 16）上测试，无法保证其他机型的稳定性。</string>
+    <string name="plus_proxy_title">7TV 和 BetterTTV 表情代理</string>
+    <string name="plus_proxy_summary">%1$s。只有表情列表和图片通过此代理加载。聊天和播放使用各自的设置。</string>
+    <string name="plus_edit">编辑</string>
+    <string name="plus_save_enable">启用</string>
+    <string name="plus_proxy_http">表情 HTTP 代理</string>
+    <string name="plus_invalid_proxy">请输入不含路径的主机名和 1 至 65535 的端口号。使用密码时，必须提供不含冒号的用户名。</string>
+    <string name="plus_logging">诊断日志</string>
+    <string name="plus_logging_desc">保留最近 1500 条应用、聊天、播放器和下载事件。不含消息、网址和密码。关闭后会清空日志。</string>
+    <string name="plus_copy_log">复制诊断日志</string>
+    <string name="plus_copied">已复制日志</string>
+    <string name="chat_unlimited_previews">聊天预览大小不限</string>
+    <string name="chat_unlimited_previews_warning">移除每个文件 50 MB 的限制。建议使用高速网络。大文件消耗更多流量，可能导致手机发热并加快耗电。</string>
+    <string name="chat_image_size">聊天图片大小</string>
+    <string name="chat_image_size_compact">紧凑（默认）</string>
+    <string name="chat_image_size_medium">中等</string>
+    <string name="plus_file_unavailable">文件不可用</string>
+    <string-array name="effect_names">
+        <item>加宽</item>
+        <item>双倍宽度</item>
+        <item>镜像</item>
+        <item>上下翻转</item>
+        <item>紧贴</item>
+        <item>诅咒</item>
+        <item>向左旋转</item>
+        <item>向右旋转</item>
+        <item>派对</item>
+        <item>抖动</item>
+        <item>旋转</item>
+        <item>彩虹</item>
+        <item>亢奋</item>
+        <item>律动</item>
+        <item>弹跳</item>
+        <item>滑动</item>
+        <item>进入</item>
+        <item>离开</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>紧凑 · 100 MB</item>
+        <item>均衡（默认） · 250 MB</item>
+        <item>扩展 · 500 MB</item>
+        <item>最大 · 1 GB</item>
+    </string-array>
+</resources>

@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">Memòria temporànea de is emoticones (7TV / BTTV)</string>
+    <string name="emote_cache_size">Mannària de sa memòria de is emoticones</string>
+    <string name="emote_wifi_only">Precàrriga is emoticones isceti cun Wi-Fi</string>
+    <string name="emote_wifi_summary">Is emoticones visìbiles si càrrigant fintzas cun is datos mòbiles.</string>
+    <string name="emote_cache_usage">In impreu: %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">In custa sessione · %1$d%% dae sa memòria\n%2$d dae sa memòria / %3$d dae sa rete</string>
+    <string name="emote_cache_empty">Peruna rechesta de emoticones in custa sessione</string>
+    <string name="emote_cache_clear">Isbòida sa memòria de is emoticones</string>
+    <string name="emote_cache_error">No at fatu a agiornare sa memòria de is emoticones</string>
+    <string name="plus_sending">Imbiende su ligòngiu…</string>
+    <string name="plus_wait_echo">Abetende chi su ligòngiu cumparat in sa tzarrada…</string>
+    <string name="plus_no_echo">Su ligòngiu no est cumparidu a pustis de 8 segundos. Controlla sa tzarrada in antis de torrare a imbiare.</string>
+    <string name="plus_unconfirmed">Peruna cunfirma dae Twitch. Controlla sa tzarrada in antis de torrare a imbiare.</string>
+    <string name="plus_rejected">Twitch at refudadu su messàgiu. Controlla is règulas de su canale.</string>
+    <string name="plus_duplicate">Twitch at blocadu unu messàgiu duplicadu.</string>
+    <string name="plus_links">Twitch at blocadu su ligòngiu. Controlla is règulas de su canale.</string>
+    <string name="plus_moderation">Sa moderatzione at retènnidu o refudadu su messàgiu. No lu torres a imbiare.</string>
+    <string name="plus_rate">Twitch at limitadu sa frecuèntzia de is messàgios. Abeta.</string>
+    <string name="plus_rules">Is impostatziones de su canale lìmitant s’imbiu de messàgios.</string>
+    <string name="plus_auth">No faghet a imbiare. Controlla s’atzessu e is permissos de Twitch.</string>
+    <string name="plus_integrity">Twitch no at pòdidu verificare su cliente.</string>
+    <string name="plus_too_long">Messàgiu tropu longu. Iscurtzialu in antis de lu imbiare.</string>
+    <string name="plus_offline">Tzarrada disconetida. Controlla sa connessione.</string>
+    <string name="copy_and_send">Còpia e imbia</string>
+    <string name="mention_sound">Sonu de is mentovos</string>
+    <string name="mention_choose">Sèbera unu documentu àudio</string>
+    <string name="mention_play">Riprodui su sonu</string>
+    <string name="mention_error">Documentu àudio no a disponimentu</string>
+    <string name="mention_enabled">Ativu pro @mentovos e rispostas · finas a 3 segundos</string>
+    <string name="chat_prefetch_emotes">Precàrriga is emoticones de su canale</string>
+    <string name="chat_prefetch_emotes_summary">Sarva finas a 80 emoticones reghentes e de su canale a sa borta. Impreat datos mòbiles si no est ativa s’optzione isceti cun Wi-Fi.</string>
+    <string name="effect_reset">Riprìstina (%1$d)</string>
+    <string name="effect_select">Pone s’emoticona in antis o a pustis de su còdighe. S’òrdine si curregit cun s’imbiu.</string>
+    <string name="effect_example">Esempru · %1$s</string>
+    <string name="effect_other">Càmbia emoticona</string>
+    <string name="effect_plus_group">Còdighes Plus</string>
+    <string name="emote_menu_title">Emoticones</string>
+    <string name="emote_menu_effects">Efetos</string>
+    <string name="emote_menu_search">Chirca emoticones</string>
+    <string name="emote_menu_backspace">Cantzella s’ùrtimu faeddu</string>
+    <string name="emote_menu_channel">Canale</string>
+    <string name="emote_menu_name">%1$s · Canale %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Is emoticones imbiadas ant a cumparire inoghe</string>
+    <string name="emote_menu_empty">Peruna emoticona a disponimentu</string>
+    <string name="emote_menu_no_match">Perunu resurtadu</string>
+    <string name="emote_menu_clear">Cantzella sa chirca</string>
+    <string name="plus_settings_summary">Memòria e proxy de is emoticones, anteprimas, sonu de is mentovos e registros</string>
+    <string name="plus_settings_chat">Imàgines e sonu de sa tzarrada</string>
+    <string name="plus_settings_network">Proxy e diagnòstica</string>
+    <string name="plus_device_title">Versione de proa de Xtra+</string>
+    <string name="plus_device_warning">Proada in Vivo X200 Pro (Android 16). S’istabilidade in àteros modellos no est garantida.</string>
+    <string name="plus_proxy_title">Proxy pro is emoticones de 7TV e BetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. Isceti is listas e is imàgines de is emoticones passant pro custu proxy. Sa tzarrada e sa riprodutzione mantenent is impostatziones issoro.</string>
+    <string name="plus_edit">Modìfica</string>
+    <string name="plus_save_enable">Ativa</string>
+    <string name="plus_proxy_http">Proxy HTTP pro is emoticones</string>
+    <string name="plus_invalid_proxy">Indita unu serbidore sena percursu e una porta dae 1 a 65535. Pro impreare una crae serbit unu nùmene de utente sena duos puntos.</string>
+    <string name="plus_logging">Registru de diagnòstica</string>
+    <string name="plus_logging_desc">Sarvat is ùrtimos 1500 eventos de s’aplicatzione, sa tzarrada, su riprodutore e is iscarrigamentos. Iscludet messàgios, URL e craes. Si lu disativas su registru si cantzellat.</string>
+    <string name="plus_copy_log">Còpia su registru de diagnòstica</string>
+    <string name="plus_copied">Registru copiadu</string>
+    <string name="chat_unlimited_previews">Anteprimas sena lìmite de mannària</string>
+    <string name="chat_unlimited_previews_warning">Bogat su lìmite de 50 MB pro documentu. Si cussìgiat una connessione lestra. Is documentos mannos consumant prus datos, podent iscaldare su telèfonu e isbòidare prus a lestru sa bateria.</string>
+    <string name="chat_image_size">Mannària de is imàgines in sa tzarrada</string>
+    <string name="chat_image_size_compact">Cumpata (predefinida)</string>
+    <string name="chat_image_size_medium">Mèdia</string>
+    <string name="plus_file_unavailable">Documentu no a disponimentu</string>
+    <string-array name="effect_names">
+        <item>Prus larga</item>
+        <item>Larghesa dòpia</item>
+        <item>Ispègiu</item>
+        <item>A conca a bassu</item>
+        <item>Sena ispàtziu</item>
+        <item>Maladita</item>
+        <item>Gira a manca</item>
+        <item>Gira a dereta</item>
+        <item>Festa</item>
+        <item>Trèmula</item>
+        <item>Gira</item>
+        <item>Arcu de chelu</item>
+        <item>Iperativa</item>
+        <item>Balla</item>
+        <item>Brinca</item>
+        <item>Iscurri</item>
+        <item>Intra</item>
+        <item>Essi</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Cumpata · 100 MB</item>
+        <item>Echilibrada (predefinida) · 250 MB</item>
+        <item>Ampliada · 500 MB</item>
+        <item>Màssima · 1 GB</item>
+    </string-array>
+</resources>

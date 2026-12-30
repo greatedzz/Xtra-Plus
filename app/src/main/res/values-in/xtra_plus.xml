@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">Cache emote (7TV / BTTV)</string>
+    <string name="emote_cache_size">Ukuran cache emote</string>
+    <string name="emote_wifi_only">Pramuat emote hanya lewat Wi-Fi</string>
+    <string name="emote_wifi_summary">Emote yang terlihat tetap dimuat dengan data seluler.</string>
+    <string name="emote_cache_usage">Terpakai: %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">Sesi ini · %1$d%% dari cache\n%2$d dari cache / %3$d dari jaringan</string>
+    <string name="emote_cache_empty">Belum ada permintaan emote dalam sesi ini</string>
+    <string name="emote_cache_clear">Kosongkan cache emote</string>
+    <string name="emote_cache_error">Cache emote tidak dapat diperbarui</string>
+    <string name="plus_sending">Mengirim tautan…</string>
+    <string name="plus_wait_echo">Menunggu tautan muncul di obrolan…</string>
+    <string name="plus_no_echo">Tautan belum muncul setelah 8 detik. Periksa obrolan sebelum mengirim ulang.</string>
+    <string name="plus_unconfirmed">Belum ada konfirmasi dari Twitch. Periksa obrolan sebelum mengirim ulang.</string>
+    <string name="plus_rejected">Twitch menolak pesan. Periksa aturan saluran.</string>
+    <string name="plus_duplicate">Twitch memblokir pesan duplikat.</string>
+    <string name="plus_links">Twitch memblokir tautan. Periksa aturan saluran.</string>
+    <string name="plus_moderation">Moderator menahan atau menolak pesan ini. Jangan kirim ulang.</string>
+    <string name="plus_rate">Twitch membatasi frekuensi pengiriman pesan. Harap tunggu.</string>
+    <string name="plus_rules">Pengaturan saluran membatasi pengiriman pesan.</string>
+    <string name="plus_auth">Tidak dapat mengirim. Periksa status masuk dan izin Twitch.</string>
+    <string name="plus_integrity">Twitch tidak dapat memverifikasi klien.</string>
+    <string name="plus_too_long">Pesan terlalu panjang. Persingkat sebelum dikirim.</string>
+    <string name="plus_offline">Obrolan terputus. Periksa koneksi Anda.</string>
+    <string name="copy_and_send">Salin dan kirim</string>
+    <string name="mention_sound">Suara sebutan</string>
+    <string name="mention_choose">Pilih file audio</string>
+    <string name="mention_play">Putar suara</string>
+    <string name="mention_error">File audio tidak tersedia</string>
+    <string name="mention_enabled">Aktif untuk @sebutan dan balasan · hingga 3 detik</string>
+    <string name="chat_prefetch_emotes">Pramuat emote saluran</string>
+    <string name="chat_prefetch_emotes_summary">Simpan hingga 80 emote terbaru dan emote saluran sekaligus dalam cache. Data seluler digunakan kecuali jika mode khusus Wi-Fi aktif.</string>
+    <string name="effect_reset">Setel ulang (%1$d)</string>
+    <string name="effect_select">Letakkan emote sebelum atau sesudah kode. Urutan diperbaiki saat dikirim.</string>
+    <string name="effect_example">Contoh · %1$s</string>
+    <string name="effect_other">Ganti emote</string>
+    <string name="effect_plus_group">Kode Plus</string>
+    <string name="emote_menu_title">Emote</string>
+    <string name="emote_menu_effects">Efek</string>
+    <string name="emote_menu_search">Cari emote</string>
+    <string name="emote_menu_backspace">Hapus kata terakhir</string>
+    <string name="emote_menu_channel">Saluran</string>
+    <string name="emote_menu_name">%1$s · Saluran %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Emote yang dikirim akan muncul di sini</string>
+    <string name="emote_menu_empty">Tidak ada emote yang tersedia</string>
+    <string name="emote_menu_no_match">Tidak ada hasil</string>
+    <string name="emote_menu_clear">Hapus pencarian</string>
+    <string name="plus_settings_summary">Cache dan proksi emote, pratinjau, suara sebutan, dan log</string>
+    <string name="plus_settings_chat">Gambar dan suara obrolan</string>
+    <string name="plus_settings_network">Proksi dan diagnostik</string>
+    <string name="plus_device_title">Versi uji Xtra+</string>
+    <string name="plus_device_warning">Diuji pada Vivo X200 Pro (Android 16). Kestabilan pada model lain tidak dijamin.</string>
+    <string name="plus_proxy_title">Proksi emote 7TV dan BetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. Hanya daftar dan gambar emote yang melewati proksi ini. Obrolan dan pemutaran tetap memakai pengaturannya masing-masing.</string>
+    <string name="plus_edit">Edit</string>
+    <string name="plus_save_enable">Aktifkan</string>
+    <string name="plus_proxy_http">Proksi HTTP untuk emote</string>
+    <string name="plus_invalid_proxy">Masukkan host tanpa jalur dan port antara 1 dan 65535. Jika memakai kata sandi, masukkan nama pengguna tanpa titik dua.</string>
+    <string name="plus_logging">Log diagnostik</string>
+    <string name="plus_logging_desc">Menyimpan 1500 peristiwa terakhir dari aplikasi, obrolan, pemutar, dan unduhan. Pesan, URL, dan kata sandi tidak disimpan. Menonaktifkannya akan menghapus log.</string>
+    <string name="plus_copy_log">Salin log diagnostik</string>
+    <string name="plus_copied">Log disalin</string>
+    <string name="chat_unlimited_previews">Ukuran pratinjau obrolan tanpa batas</string>
+    <string name="chat_unlimited_previews_warning">Menghapus batas 50 MB per file. Disarankan memakai koneksi cepat. File besar memakai lebih banyak data, dapat membuat ponsel panas dan baterai lebih cepat habis.</string>
+    <string name="chat_image_size">Ukuran gambar obrolan</string>
+    <string name="chat_image_size_compact">Ringkas (default)</string>
+    <string name="chat_image_size_medium">Sedang</string>
+    <string name="plus_file_unavailable">File tidak tersedia</string>
+    <string-array name="effect_names">
+        <item>Lebih lebar</item>
+        <item>Lebar ganda</item>
+        <item>Cerminkan</item>
+        <item>Terbalik</item>
+        <item>Rapat</item>
+        <item>Terkutuk</item>
+        <item>Putar ke kiri</item>
+        <item>Putar ke kanan</item>
+        <item>Pesta</item>
+        <item>Goyang</item>
+        <item>Berputar</item>
+        <item>Pelangi</item>
+        <item>Hiper</item>
+        <item>Menari</item>
+        <item>Memantul</item>
+        <item>Geser</item>
+        <item>Masuk</item>
+        <item>Keluar</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Ringkas · 100 MB</item>
+        <item>Seimbang (default) · 250 MB</item>
+        <item>Diperluas · 500 MB</item>
+        <item>Maksimum · 1 GB</item>
+    </string-array>
+</resources>

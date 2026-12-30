@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.util.Diagnostics
 import com.github.andreyasadchy.xtra.util.EmoteProxy
 import android.graphics.BitmapFactory
@@ -204,6 +205,7 @@ private class PreviewSpan(
     private var image: Drawable? = null
     private var loading = false
     private var poster: Drawable? = null
+    private var unavailable = false
     private var progressLabel: String? = null
     val ready get() = image != null
     val hasPoster get() = poster != null
@@ -231,7 +233,9 @@ private class PreviewSpan(
         val drawable = image ?: poster
         if (drawable == null) {
             val url = text.subSequence(start, end).toString()
-            val label = if (loading && url.substringBefore('?').substringBefore('#').endsWith(".gif", ignoreCase = true)) {
+            val label = if (!loading && unavailable) {
+                view.context.getString(R.string.plus_file_unavailable)
+            } else if (loading && url.substringBefore('?').substringBefore('#').endsWith(".gif", ignoreCase = true)) {
                 progressLabel ?: "GIF…"
             } else {
                 url
@@ -302,8 +306,10 @@ private class PreviewSpan(
 
     private suspend fun download(source: String): PreviewData? = coroutineScope {
         var monitor: Job? = null
+        var observed: PreviewTransfer? = null
         try {
-            store.get(source) { transfer ->
+            val result = store.get(source) { transfer ->
+                observed = transfer
                 monitor = launch {
                     // Short transfers and cache hits should never need a second decode.
                     delay(300)
@@ -328,6 +334,9 @@ private class PreviewSpan(
                     }
                 }
             }
+            ensureActive()
+            unavailable = result == null && observed?.unavailable == true
+            result
         } finally {
             monitor?.cancel()
         }
@@ -432,6 +441,7 @@ private class PreviewSpan(
     fun release() {
         job?.cancel()
         job = null
+        unavailable = false
         poster = null
         progressLabel = null
         loading = false

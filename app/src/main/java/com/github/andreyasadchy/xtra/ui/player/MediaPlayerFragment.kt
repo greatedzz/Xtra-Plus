@@ -29,6 +29,10 @@ import com.github.andreyasadchy.xtra.util.prefs
 class MediaPlayerFragment : PlayerFragment() {
 
     override var playbackService: MediaPlayerService? = null
+        set(value) {
+            field = value
+            updateUiService()
+        }
     private var serviceConnection: ServiceConnection? = null
     private var surfaceHolderCallback: SurfaceHolder.Callback? = null
     private var surfaceCreated = false

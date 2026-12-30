@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">表情符號快取 (7TV / BTTV)</string>
+    <string name="emote_cache_size">表情符號快取大小</string>
+    <string name="emote_wifi_only">僅透過 Wi-Fi 預先載入表情符號</string>
+    <string name="emote_wifi_summary">使用行動數據時仍會載入畫面上的表情符號。</string>
+    <string name="emote_cache_usage">已使用 %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">本次工作階段 · %1$d%% 來自快取\n快取 %2$d 次 / 網路 %3$d 次</string>
+    <string name="emote_cache_empty">本次工作階段尚未要求表情符號</string>
+    <string name="emote_cache_clear">清除表情符號快取</string>
+    <string name="emote_cache_error">無法更新表情符號快取</string>
+    <string name="plus_sending">正在傳送連結…</string>
+    <string name="plus_wait_echo">正在等候連結出現在聊天室…</string>
+    <string name="plus_no_echo">8 秒後仍未看到連結。請先查看聊天室再重傳。</string>
+    <string name="plus_unconfirmed">未收到 Twitch 確認。請先查看聊天室再重傳。</string>
+    <string name="plus_rejected">Twitch 拒絕了訊息。請查看頻道規則。</string>
+    <string name="plus_duplicate">Twitch 封鎖了重複訊息。</string>
+    <string name="plus_links">Twitch 封鎖了連結。請查看頻道規則。</string>
+    <string name="plus_moderation">訊息已被暫扣或拒絕。請勿重傳。</string>
+    <string name="plus_rate">Twitch 限制了發言頻率。請稍候。</string>
+    <string name="plus_rules">頻道設定限制了訊息傳送。</string>
+    <string name="plus_auth">無法傳送。請確認 Twitch 登入狀態和權限。</string>
+    <string name="plus_integrity">Twitch 無法驗證用戶端。</string>
+    <string name="plus_too_long">訊息太長。請縮短後再傳送。</string>
+    <string name="plus_offline">聊天室已中斷連線。請檢查網路連線。</string>
+    <string name="copy_and_send">複製並傳送</string>
+    <string name="mention_sound">提及提示音</string>
+    <string name="mention_choose">選擇音訊檔案</string>
+    <string name="mention_play">播放提示音</string>
+    <string name="mention_error">無法使用音訊檔案</string>
+    <string name="mention_enabled">有人 @ 你或回覆你時播放 · 最長 3 秒</string>
+    <string name="chat_prefetch_emotes">預先載入頻道表情符號</string>
+    <string name="chat_prefetch_emotes_summary">每次最多快取 80 個最近使用的表情符號和頻道表情符號。未啟用僅限 Wi-Fi 時會使用行動數據。</string>
+    <string name="effect_reset">重設（%1$d）</string>
+    <string name="effect_select">表情符號可放在代碼前後，傳送時會自動調整順序。</string>
+    <string name="effect_example">範例 · %1$s</string>
+    <string name="effect_other">換個表情符號</string>
+    <string name="effect_plus_group">Plus 代碼</string>
+    <string name="emote_menu_title">表情符號</string>
+    <string name="emote_menu_effects">特效</string>
+    <string name="emote_menu_search">搜尋表情符號</string>
+    <string name="emote_menu_backspace">刪除最後一個詞</string>
+    <string name="emote_menu_channel">頻道</string>
+    <string name="emote_menu_name">%1$s · 頻道 %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">已傳送的表情符號會顯示在這裡</string>
+    <string name="emote_menu_empty">沒有可用的表情符號</string>
+    <string name="emote_menu_no_match">沒有相符的結果</string>
+    <string name="emote_menu_clear">清除搜尋</string>
+    <string name="plus_settings_summary">表情符號快取和代理伺服器、預覽、提及提示音與記錄</string>
+    <string name="plus_settings_chat">聊天室圖片和音效</string>
+    <string name="plus_settings_network">代理伺服器與診斷</string>
+    <string name="plus_device_title">Xtra+ 測試版</string>
+    <string name="plus_device_warning">已在 Vivo X200 Pro（Android 16）上測試，無法保證其他機型的穩定性。</string>
+    <string name="plus_proxy_title">7TV 和 BetterTTV 表情符號代理伺服器</string>
+    <string name="plus_proxy_summary">%1$s。只有表情符號清單和圖片會透過此代理伺服器載入。聊天室和播放功能保留各自的設定。</string>
+    <string name="plus_edit">編輯</string>
+    <string name="plus_save_enable">啟用</string>
+    <string name="plus_proxy_http">表情符號 HTTP 代理伺服器</string>
+    <string name="plus_invalid_proxy">請輸入不含路徑的主機名稱和 1 到 65535 的連接埠號碼。使用密碼時，必須提供不含冒號的使用者名稱。</string>
+    <string name="plus_logging">診斷記錄</string>
+    <string name="plus_logging_desc">保留最近 1500 筆應用程式、聊天室、播放器和下載事件。不含訊息、網址和密碼。關閉後會清除記錄。</string>
+    <string name="plus_copy_log">複製診斷記錄</string>
+    <string name="plus_copied">已複製記錄</string>
+    <string name="chat_unlimited_previews">聊天室預覽大小不限</string>
+    <string name="chat_unlimited_previews_warning">移除每個檔案 50 MB 的限制。建議使用高速網路。大型檔案會消耗更多流量，可能導致手機發熱並加快耗電。</string>
+    <string name="chat_image_size">聊天室圖片大小</string>
+    <string name="chat_image_size_compact">精簡（預設）</string>
+    <string name="chat_image_size_medium">中等</string>
+    <string name="plus_file_unavailable">檔案無法使用</string>
+    <string-array name="effect_names">
+        <item>加寬</item>
+        <item>兩倍寬度</item>
+        <item>鏡像</item>
+        <item>上下翻轉</item>
+        <item>緊貼</item>
+        <item>詛咒</item>
+        <item>向左旋轉</item>
+        <item>向右旋轉</item>
+        <item>派對</item>
+        <item>抖動</item>
+        <item>旋轉</item>
+        <item>彩虹</item>
+        <item>亢奮</item>
+        <item>律動</item>
+        <item>彈跳</item>
+        <item>滑動</item>
+        <item>進入</item>
+        <item>離開</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>精簡 · 100 MB</item>
+        <item>平衡（預設） · 250 MB</item>
+        <item>擴充 · 500 MB</item>
+        <item>最大 · 1 GB</item>
+    </string-array>
+</resources>

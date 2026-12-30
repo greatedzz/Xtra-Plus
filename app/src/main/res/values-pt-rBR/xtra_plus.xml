@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">Cache de emotes (7TV / BTTV)</string>
+    <string name="emote_cache_size">Tamanho do cache de emotes</string>
+    <string name="emote_wifi_only">Pré-carregar emotes só no Wi-Fi</string>
+    <string name="emote_wifi_summary">Emotes visíveis também são carregados com dados móveis.</string>
+    <string name="emote_cache_usage">Em uso: %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">Nesta sessão · %1$d%% do cache\n%2$d do cache / %3$d da rede</string>
+    <string name="emote_cache_empty">Nenhuma solicitação de emotes nesta sessão</string>
+    <string name="emote_cache_clear">Limpar cache de emotes</string>
+    <string name="emote_cache_error">Não foi possível atualizar o cache de emotes</string>
+    <string name="plus_sending">Enviando link…</string>
+    <string name="plus_wait_echo">Aguardando o link aparecer no chat…</string>
+    <string name="plus_no_echo">O link não apareceu em 8 segundos. Confira o chat antes de reenviar.</string>
+    <string name="plus_unconfirmed">Sem confirmação da Twitch. Confira o chat antes de reenviar.</string>
+    <string name="plus_rejected">A Twitch recusou a mensagem. Confira as regras do canal.</string>
+    <string name="plus_duplicate">A Twitch bloqueou uma mensagem repetida.</string>
+    <string name="plus_links">A Twitch bloqueou o link. Confira as regras do canal.</string>
+    <string name="plus_moderation">A moderação reteve ou recusou a mensagem. Não a reenvie.</string>
+    <string name="plus_rate">A Twitch limitou a frequência de envio. Aguarde.</string>
+    <string name="plus_rules">As configurações do canal restringem o envio de mensagens.</string>
+    <string name="plus_auth">Falha ao enviar. Confira o login e as permissões da Twitch.</string>
+    <string name="plus_integrity">A Twitch não conseguiu verificar o cliente.</string>
+    <string name="plus_too_long">Mensagem muito longa. Encurte o texto antes de enviar.</string>
+    <string name="plus_offline">Chat desconectado. Verifique a conexão.</string>
+    <string name="copy_and_send">Copiar e enviar</string>
+    <string name="mention_sound">Som de menção</string>
+    <string name="mention_choose">Escolher arquivo de áudio</string>
+    <string name="mention_play">Reproduzir som</string>
+    <string name="mention_error">Arquivo de áudio indisponível</string>
+    <string name="mention_enabled">Ativado para @menções e respostas · até 3 segundos</string>
+    <string name="chat_prefetch_emotes">Pré-carregar emotes do canal</string>
+    <string name="chat_prefetch_emotes_summary">Salva em cache até 80 emotes recentes e do canal por vez. Usa dados móveis se a opção de usar só Wi-Fi estiver desativada.</string>
+    <string name="effect_reset">Redefinir (%1$d)</string>
+    <string name="effect_select">Coloque o emote antes ou depois do código. A ordem será ajustada ao enviar.</string>
+    <string name="effect_example">Exemplo · %1$s</string>
+    <string name="effect_other">Trocar emote</string>
+    <string name="effect_plus_group">Códigos Plus</string>
+    <string name="emote_menu_title">Emotes</string>
+    <string name="emote_menu_effects">Efeitos</string>
+    <string name="emote_menu_search">Buscar emotes</string>
+    <string name="emote_menu_backspace">Apagar última palavra</string>
+    <string name="emote_menu_channel">Canal</string>
+    <string name="emote_menu_name">%1$s · Canal %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Os emotes enviados aparecerão aqui</string>
+    <string name="emote_menu_empty">Nenhum emote disponível</string>
+    <string name="emote_menu_no_match">Nenhum resultado</string>
+    <string name="emote_menu_clear">Limpar busca</string>
+    <string name="plus_settings_summary">Cache e proxy de emotes, prévias, som de menção e registros</string>
+    <string name="plus_settings_chat">Imagens e som do chat</string>
+    <string name="plus_settings_network">Proxy e diagnóstico</string>
+    <string name="plus_device_title">Versão de teste do Xtra+</string>
+    <string name="plus_device_warning">Testada no Vivo X200 Pro (Android 16). Não há garantia de estabilidade em outros modelos.</string>
+    <string name="plus_proxy_title">Proxy de emotes do 7TV e BetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. Só as listas e imagens de emotes passam por este proxy. O chat e a reprodução mantêm suas configurações.</string>
+    <string name="plus_edit">Editar</string>
+    <string name="plus_save_enable">Ativar</string>
+    <string name="plus_proxy_http">Proxy HTTP para emotes</string>
+    <string name="plus_invalid_proxy">Informe um host sem caminho e uma porta de 1 a 65535. Para usar senha, informe um nome de usuário sem dois-pontos.</string>
+    <string name="plus_logging">Registro de diagnóstico</string>
+    <string name="plus_logging_desc">Guarda os últimos 1500 eventos do app, chat, player e downloads. Não inclui mensagens, URLs ou senhas. Desativar apaga o registro.</string>
+    <string name="plus_copy_log">Copiar registro de diagnóstico</string>
+    <string name="plus_copied">Registro copiado</string>
+    <string name="chat_unlimited_previews">Prévias no chat sem limite de tamanho</string>
+    <string name="chat_unlimited_previews_warning">Remove o limite de 50 MB por arquivo. Recomenda-se uma conexão rápida. Arquivos grandes consomem mais dados, podem aquecer o celular e gastar a bateria mais rápido.</string>
+    <string name="chat_image_size">Tamanho das imagens no chat</string>
+    <string name="chat_image_size_compact">Compacto (padrão)</string>
+    <string name="chat_image_size_medium">Médio</string>
+    <string name="plus_file_unavailable">Arquivo indisponível</string>
+    <string-array name="effect_names">
+        <item>Mais largo</item>
+        <item>Largura dupla</item>
+        <item>Espelhar</item>
+        <item>De cabeça para baixo</item>
+        <item>Sem espaço</item>
+        <item>Amaldiçoado</item>
+        <item>Girar à esquerda</item>
+        <item>Girar à direita</item>
+        <item>Festa</item>
+        <item>Tremer</item>
+        <item>Rodopiar</item>
+        <item>Arco-íris</item>
+        <item>Hiperativo</item>
+        <item>Dançar</item>
+        <item>Pular</item>
+        <item>Deslizar</item>
+        <item>Entrar</item>
+        <item>Sair</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Compacto · 100 MB</item>
+        <item>Equilibrado (padrão) · 250 MB</item>
+        <item>Ampliado · 500 MB</item>
+        <item>Máximo · 1 GB</item>
+    </string-array>
+</resources>

@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">İfade önbelleği (7TV / BTTV)</string>
+    <string name="emote_cache_size">İfade önbelleği boyutu</string>
+    <string name="emote_wifi_only">İfadeleri yalnızca Wi-Fi ile önceden yükle</string>
+    <string name="emote_wifi_summary">Görünen ifadeler mobil veriyle de yüklenir.</string>
+    <string name="emote_cache_usage">Kullanılan: %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">Bu oturum · %1$d%% önbellekten\n%2$d önbellekten / %3$d ağdan</string>
+    <string name="emote_cache_empty">Bu oturumda ifade istenmedi</string>
+    <string name="emote_cache_clear">İfade önbelleğini temizle</string>
+    <string name="emote_cache_error">İfade önbelleği güncellenemedi</string>
+    <string name="plus_sending">Bağlantı gönderiliyor…</string>
+    <string name="plus_wait_echo">Bağlantının sohbette görünmesi bekleniyor…</string>
+    <string name="plus_no_echo">Bağlantı 8 saniye içinde görünmedi. Tekrar göndermeden önce sohbeti kontrol edin.</string>
+    <string name="plus_unconfirmed">Twitch onay vermedi. Tekrar göndermeden önce sohbeti kontrol edin.</string>
+    <string name="plus_rejected">Twitch mesajı reddetti. Kanal kurallarını kontrol edin.</string>
+    <string name="plus_duplicate">Twitch yinelenen bir mesajı engelledi.</string>
+    <string name="plus_links">Twitch bağlantıyı engelledi. Kanal kurallarını kontrol edin.</string>
+    <string name="plus_moderation">Moderatörler mesajı beklemeye aldı veya reddetti. Tekrar göndermeyin.</string>
+    <string name="plus_rate">Twitch mesaj gönderme hızını sınırladı. Lütfen bekleyin.</string>
+    <string name="plus_rules">Kanal ayarları mesaj göndermeyi kısıtlıyor.</string>
+    <string name="plus_auth">Gönderilemiyor. Twitch oturumunuzu ve izinlerinizi kontrol edin.</string>
+    <string name="plus_integrity">Twitch istemciyi doğrulayamadı.</string>
+    <string name="plus_too_long">Mesaj çok uzun. Göndermeden önce kısaltın.</string>
+    <string name="plus_offline">Sohbet bağlantısı kesildi. Bağlantınızı kontrol edin.</string>
+    <string name="copy_and_send">Kopyala ve gönder</string>
+    <string name="mention_sound">Bahsetme sesi</string>
+    <string name="mention_choose">Ses dosyası seç</string>
+    <string name="mention_play">Sesi çal</string>
+    <string name="mention_error">Ses dosyası kullanılamıyor</string>
+    <string name="mention_enabled">Bahsetmeler ve yanıtlar için etkin · en fazla 3 saniye</string>
+    <string name="chat_prefetch_emotes">Kanal ifadelerini önceden yükle</string>
+    <string name="chat_prefetch_emotes_summary">Her seferinde son kullanılan ifadelerden ve kanal ifadelerinden en fazla 80 tanesini önbelleğe alır. Yalnızca Wi-Fi seçili değilse mobil veri kullanır.</string>
+    <string name="effect_reset">Sıfırla (%1$d)</string>
+    <string name="effect_select">İfadeyi kodun önüne veya arkasına koyun. Gönderirken sıralama düzeltilir.</string>
+    <string name="effect_example">Örnek · %1$s</string>
+    <string name="effect_other">İfadeyi değiştir</string>
+    <string name="effect_plus_group">Plus kodları</string>
+    <string name="emote_menu_title">İfadeler</string>
+    <string name="emote_menu_effects">Efektler</string>
+    <string name="emote_menu_search">İfade ara</string>
+    <string name="emote_menu_backspace">Son kelimeyi sil</string>
+    <string name="emote_menu_channel">Kanal</string>
+    <string name="emote_menu_name">%1$s · Kanal %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Gönderilen ifadeler burada görünür</string>
+    <string name="emote_menu_empty">Kullanılabilir ifade yok</string>
+    <string name="emote_menu_no_match">Eşleşme yok</string>
+    <string name="emote_menu_clear">Aramayı temizle</string>
+    <string name="plus_settings_summary">İfade önbelleği ve proxy, önizlemeler, bahsetme sesi ve günlükler</string>
+    <string name="plus_settings_chat">Sohbet görselleri ve ses</string>
+    <string name="plus_settings_network">Proxy ve tanılama</string>
+    <string name="plus_device_title">Xtra+ test sürümü</string>
+    <string name="plus_device_warning">Vivo X200 Pro (Android 16) üzerinde test edildi. Diğer modellerde kararlı çalışma garanti edilmez.</string>
+    <string name="plus_proxy_title">7TV ve BetterTTV ifade proxy’si</string>
+    <string name="plus_proxy_summary">%1$s. Yalnızca ifade listeleri ve görselleri bu proxy üzerinden geçer. Sohbet ve oynatma kendi ayarlarını korur.</string>
+    <string name="plus_edit">Düzenle</string>
+    <string name="plus_save_enable">Etkinleştir</string>
+    <string name="plus_proxy_http">İfadeler için HTTP proxy’si</string>
+    <string name="plus_invalid_proxy">Yol içermeyen bir sunucu adı ve 1 ile 65535 arasında bir bağlantı noktası girin. Parola için iki nokta üst üste içermeyen bir kullanıcı adı gerekir.</string>
+    <string name="plus_logging">Tanılama günlüğü</string>
+    <string name="plus_logging_desc">Uygulama, sohbet, oynatıcı ve indirmelere ait son 1500 olayı saklar. Mesajlar, URL’ler ve parolalar kaydedilmez. Kapatıldığında günlük silinir.</string>
+    <string name="plus_copy_log">Tanılama günlüğünü kopyala</string>
+    <string name="plus_copied">Günlük kopyalandı</string>
+    <string name="chat_unlimited_previews">Sınırsız sohbet önizlemesi boyutu</string>
+    <string name="chat_unlimited_previews_warning">Dosya başına 50 MB sınırını kaldırır. Hızlı bağlantı önerilir. Büyük dosyalar daha çok veri kullanır, telefonu ısıtabilir ve pili daha hızlı tüketebilir.</string>
+    <string name="chat_image_size">Sohbet görseli boyutu</string>
+    <string name="chat_image_size_compact">Kompakt (varsayılan)</string>
+    <string name="chat_image_size_medium">Orta</string>
+    <string name="plus_file_unavailable">Dosya kullanılamıyor</string>
+    <string-array name="effect_names">
+        <item>Daha geniş</item>
+        <item>İki kat geniş</item>
+        <item>Aynala</item>
+        <item>Baş aşağı</item>
+        <item>Bitişik</item>
+        <item>Lanetli</item>
+        <item>Sola döndür</item>
+        <item>Sağa döndür</item>
+        <item>Parti</item>
+        <item>Salla</item>
+        <item>Döndür</item>
+        <item>Gökkuşağı</item>
+        <item>Hiper</item>
+        <item>Dans</item>
+        <item>Zıpla</item>
+        <item>Kaydır</item>
+        <item>Giriş</item>
+        <item>Çıkış</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Kompakt · 100 MB</item>
+        <item>Dengeli (varsayılan) · 250 MB</item>
+        <item>Genişletilmiş · 500 MB</item>
+        <item>En yüksek · 1 GB</item>
+    </string-array>
+</resources>

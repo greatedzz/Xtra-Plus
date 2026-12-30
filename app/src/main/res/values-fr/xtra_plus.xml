@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">Cache des émoticônes (7TV / BTTV)</string>
+    <string name="emote_cache_size">Taille du cache des émoticônes</string>
+    <string name="emote_wifi_only">Précharger les émoticônes en Wi-Fi uniquement</string>
+    <string name="emote_wifi_summary">Les émoticônes visibles se chargent aussi via les données mobiles.</string>
+    <string name="emote_cache_usage">Utilisé : %1$.1f Mo / %2$d Mo</string>
+    <string name="emote_cache_stats">Cette session · %1$d%% depuis le cache\n%2$d via le cache / %3$d via le réseau</string>
+    <string name="emote_cache_empty">Aucune demande d’émoticône durant cette session</string>
+    <string name="emote_cache_clear">Vider le cache des émoticônes</string>
+    <string name="emote_cache_error">Impossible de mettre à jour le cache des émoticônes</string>
+    <string name="plus_sending">Envoi du lien…</string>
+    <string name="plus_wait_echo">En attente du lien dans le chat…</string>
+    <string name="plus_no_echo">Le lien n’est pas apparu après 8 secondes. Vérifiez le chat avant de le renvoyer.</string>
+    <string name="plus_unconfirmed">Aucune confirmation de Twitch. Vérifiez le chat avant de réessayer.</string>
+    <string name="plus_rejected">Twitch a refusé le message. Consultez les règles de la chaîne.</string>
+    <string name="plus_duplicate">Twitch a bloqué un message en double.</string>
+    <string name="plus_links">Twitch a bloqué le lien. Consultez les règles de la chaîne.</string>
+    <string name="plus_moderation">La modération a retenu ou rejeté ce message. Ne le renvoyez pas.</string>
+    <string name="plus_rate">Twitch limite la fréquence d’envoi. Veuillez patienter.</string>
+    <string name="plus_rules">Les paramètres de la chaîne limitent l’envoi de messages.</string>
+    <string name="plus_auth">Envoi impossible. Vérifiez votre connexion à Twitch et vos autorisations.</string>
+    <string name="plus_integrity">Twitch n’a pas pu vérifier le client.</string>
+    <string name="plus_too_long">Message trop long. Raccourcissez-le avant l’envoi.</string>
+    <string name="plus_offline">Chat déconnecté. Vérifiez votre connexion.</string>
+    <string name="copy_and_send">Copier et envoyer</string>
+    <string name="mention_sound">Son des mentions</string>
+    <string name="mention_choose">Choisir un fichier audio</string>
+    <string name="mention_play">Lire le son</string>
+    <string name="mention_error">Fichier audio indisponible</string>
+    <string name="mention_enabled">Activé pour les @mentions et les réponses · 3 secondes maximum</string>
+    <string name="chat_prefetch_emotes">Précharger les émoticônes de la chaîne</string>
+    <string name="chat_prefetch_emotes_summary">Met en cache jusqu’à 80 émoticônes récentes et de la chaîne à la fois. Utilise les données mobiles sauf en mode Wi-Fi uniquement.</string>
+    <string name="effect_reset">Réinitialiser (%1$d)</string>
+    <string name="effect_select">Placez l’émoticône avant ou après le code. L’ordre sera corrigé à l’envoi.</string>
+    <string name="effect_example">Exemple · %1$s</string>
+    <string name="effect_other">Autre émoticône</string>
+    <string name="effect_plus_group">Codes Plus</string>
+    <string name="emote_menu_title">Émoticônes</string>
+    <string name="emote_menu_effects">Effets</string>
+    <string name="emote_menu_search">Rechercher des émoticônes</string>
+    <string name="emote_menu_backspace">Supprimer le dernier mot</string>
+    <string name="emote_menu_channel">Chaîne</string>
+    <string name="emote_menu_name">%1$s · Chaîne %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Les émoticônes envoyées apparaîtront ici</string>
+    <string name="emote_menu_empty">Aucune émoticône disponible</string>
+    <string name="emote_menu_no_match">Aucun résultat</string>
+    <string name="emote_menu_clear">Effacer la recherche</string>
+    <string name="plus_settings_summary">Cache et proxy des émoticônes, aperçus, son des mentions et journaux</string>
+    <string name="plus_settings_chat">Images et son du chat</string>
+    <string name="plus_settings_network">Proxy et diagnostic</string>
+    <string name="plus_device_title">Version de test de Xtra+</string>
+    <string name="plus_device_warning">Testée sur Vivo X200 Pro (Android 16). La stabilité sur les autres modèles n’est pas garantie.</string>
+    <string name="plus_proxy_title">Proxy des émoticônes 7TV et BetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. Seules les listes et images des émoticônes passent par ce proxy. Le chat et la lecture conservent leurs propres paramètres.</string>
+    <string name="plus_edit">Modifier</string>
+    <string name="plus_save_enable">Activer</string>
+    <string name="plus_proxy_http">Proxy HTTP pour les émoticônes</string>
+    <string name="plus_invalid_proxy">Indiquez un hôte sans chemin et un port entre 1 et 65535. Un mot de passe nécessite un nom d’utilisateur sans deux-points.</string>
+    <string name="plus_logging">Journal de diagnostic</string>
+    <string name="plus_logging_desc">Conserve les 1500 derniers événements de l’appli, du chat, du lecteur et des téléchargements. Exclut les messages, URL et mots de passe. La désactivation efface le journal.</string>
+    <string name="plus_copy_log">Copier le journal de diagnostic</string>
+    <string name="plus_copied">Journal copié</string>
+    <string name="chat_unlimited_previews">Aperçus du chat sans limite de taille</string>
+    <string name="chat_unlimited_previews_warning">Supprime la limite de 50 Mo par fichier. Une connexion rapide est recommandée. Les gros fichiers consomment plus de données, peuvent chauffer le téléphone et décharger la batterie plus vite.</string>
+    <string name="chat_image_size">Taille des images du chat</string>
+    <string name="chat_image_size_compact">Compact (par défaut)</string>
+    <string name="chat_image_size_medium">Moyen</string>
+    <string name="plus_file_unavailable">Fichier indisponible</string>
+    <string-array name="effect_names">
+        <item>Plus large</item>
+        <item>Largeur double</item>
+        <item>Miroir</item>
+        <item>À l’envers</item>
+        <item>Espacement réduit</item>
+        <item>Maudit</item>
+        <item>Tourner à gauche</item>
+        <item>Tourner à droite</item>
+        <item>Fête</item>
+        <item>Secouer</item>
+        <item>Tournoyer</item>
+        <item>Arc-en-ciel</item>
+        <item>Hyperactif</item>
+        <item>Danser</item>
+        <item>Rebondir</item>
+        <item>Glisser</item>
+        <item>Arriver</item>
+        <item>Partir</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Compact · 100 Mo</item>
+        <item>Équilibré (par défaut) · 250 Mo</item>
+        <item>Étendu · 500 Mo</item>
+        <item>Maximum · 1 Go</item>
+    </string-array>
+</resources>

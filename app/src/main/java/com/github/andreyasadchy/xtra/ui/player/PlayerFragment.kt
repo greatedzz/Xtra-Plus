@@ -50,6 +50,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -81,7 +82,10 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.timepicker.MaterialTimePicker
 import com.google.android.material.timepicker.TimeFormat
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.max
@@ -97,6 +101,13 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     protected var chatFragment: ChatFragment? = null
     protected open val playbackService: BasePlaybackService? = null
     protected var started = false
+
+    // A view can outlive a service connection, and a service can outlive a view.
+    private val uiService = MutableStateFlow<BasePlaybackService?>(null)
+
+    protected fun updateUiService() {
+        uiService.value = if (started) playbackService else null
+    }
 
     private var isPortrait = false
     protected var isMaximized = true
@@ -176,6 +187,8 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         if (isMaximized) registerBackHandler()
+        updateUiService()
+        viewLifecycleOwner.observePlayerService(uiService, ::observePlayerUi)
         with(binding) {
             viewLifecycleOwner.lifecycleScope.launch {
                 viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -629,15 +642,145 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         }
     }
 
-    fun start() {
-        with(binding) {
-            viewLifecycleOwner.lifecycleScope.launch {
-                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    playbackService?.integrity?.collect {
-                        (requireActivity() as? MainActivity)?.getNewIntegrityToken(it, childFragmentManager)
+    private fun channelDisplayName(): String? {
+        val channelLogin = playbackService?.channelLogin
+        val channelName = playbackService?.channelName
+        return if (channelLogin != null && !channelLogin.equals(channelName, true)) {
+            when (requireContext().prefs().getString(C.UI_NAME_DISPLAY, "0")) {
+                "0" -> "${channelName}(${channelLogin})"
+                "1" -> channelName
+                else -> channelLogin
+            }
+        } else {
+            channelName
+        }
+    }
+
+    private suspend fun observePlayerUi(service: BasePlaybackService) = coroutineScope {
+        val prefs = requireContext().prefs()
+        launch {
+            service.integrity.collect {
+                (requireActivity() as? MainActivity)?.getNewIntegrityToken(it, childFragmentManager)
+            }
+        }
+        with(binding.playerControls) {
+            if (service.type == BasePlaybackService.STREAM) {
+                launch {
+                    viewModel.stream.collectLatest { stream ->
+                        if (stream != null) {
+                            stream.id?.let {
+                                service.streamId = it
+                                chatFragment?.updateStreamId(it)
+                            }
+                            if (requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) ||
+                                !requireContext().prefs().getBoolean(C.CHAT_PUB_SUB_ENABLED, true) ||
+                                viewersText.text.isNullOrBlank()
+                            ) {
+                                updateViewerCount(stream.viewerCount)
+                            }
+                            if (requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) ||
+                                !requireContext().prefs().getBoolean(C.CHAT_PUB_SUB_ENABLED, true) ||
+                                title.text.isNullOrBlank() ||
+                                category.text.isNullOrBlank()
+                            ) {
+                                updateStreamInfo(stream.title, stream.gameId, stream.gameSlug, stream.gameName)
+                            }
+                            if (requireContext().prefs().getBoolean(C.PLAYER_SHOW_UPTIME, true) &&
+                                !uptimeLayout.isVisible
+                            ) {
+                                stream.createdAt?.let { date ->
+                                    Instant.parseOrNull(date)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }?.let { createdAt ->
+                                        updateUptime(createdAt)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                launch {
+                    viewModel.unlistedVideoQualities.collectLatest { qualities ->
+                        if (qualities != null) {
+                            if (qualities.isNotBlank()) {
+                                (requireActivity() as MainActivity).startVideo(Video(), 0, qualities = qualities)
+                            } else {
+                                Toast.makeText(requireContext(), R.string.video_not_found, Toast.LENGTH_SHORT).show()
+                            }
+                            viewModel.unlistedVideoQualities.value = null
+                        }
                     }
                 }
             }
+            if (service.type == BasePlaybackService.VIDEO) {
+                if (prefs.getBoolean(C.PLAYER_MENU_BOOKMARK, true)) {
+                    launch {
+                        viewModel.isBookmarked.collectLatest {
+                            if (it != null) {
+                                (childFragmentManager.findFragmentByTag("closeOnPip") as? PlayerSettingsDialog?)?.setBookmarkText(it)
+                                viewModel.isBookmarked.value = null
+                            }
+                        }
+                    }
+                }
+                if (!service.videoId.isNullOrBlank() &&
+                    (prefs.getBoolean(C.PLAYER_GAMES_BUTTON, true) || prefs.getBoolean(C.PLAYER_MENU_GAMES, false))
+                ) {
+                    launch {
+                        viewModel.gamesList.collectLatest { list ->
+                            if (!list.isNullOrEmpty()) {
+                                if (requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true)) {
+                                    vodGames.visibility = View.VISIBLE
+                                    vodGames.setOnClickListener {
+                                        showController(force = true)
+                                        showVodGames()
+                                    }
+                                }
+                                (childFragmentManager.findFragmentByTag("closeOnPip") as? PlayerSettingsDialog?)?.setVodGames()
+                            }
+                        }
+                    }
+                }
+            }
+            val setting = prefs.getString(C.UI_FOLLOW_BUTTON, "0")?.toIntOrNull() ?: 0
+            if (service.type != BasePlaybackService.OFFLINE_VIDEO &&
+                prefs.getBoolean(C.PLAYER_FOLLOW, false) && setting in 0..1
+            ) {
+                val displayName = channelDisplayName()
+                launch {
+                    viewModel.isFollowing.collectLatest {
+                        if (it != null) {
+                            if (it) {
+                                follow.setImageResource(R.drawable.baseline_favorite_black_24)
+                            } else {
+                                follow.setImageResource(R.drawable.baseline_favorite_border_black_24)
+                            }
+                        }
+                    }
+                }
+                launch {
+                    viewModel.follow.collectLatest { pair ->
+                        if (pair != null) {
+                            val following = pair.first
+                            val errorMessage = pair.second
+                            if (!errorMessage.isNullOrBlank()) {
+                                Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
+                            } else {
+                                if (following) {
+                                    Toast.makeText(requireContext(), getString(R.string.now_following, displayName), Toast.LENGTH_SHORT).show()
+                                } else {
+                                    Toast.makeText(requireContext(), getString(R.string.unfollowed, displayName), Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                            viewModel.follow.value = null
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    fun start() {
+        updateUiService()
+        with(binding) {
             if (playbackService?.type != BasePlaybackService.OFFLINE_VIDEO) {
                 viewModel.isFollowingChannel(
                     requireContext().tokenPrefs().getString(C.USER_ID, null),
@@ -681,17 +824,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                 changeQuality(playbackService?.previousQuality)
             }
             with(playerControls) {
-                val channelLogin = playbackService?.channelLogin
-                val channelName = playbackService?.channelName
-                val displayName = if (channelLogin != null && !channelLogin.equals(channelName, true)) {
-                    when (requireContext().prefs().getString(C.UI_NAME_DISPLAY, "0")) {
-                        "0" -> "${channelName}(${channelLogin})"
-                        "1" -> channelName
-                        else -> channelLogin
-                    }
-                } else {
-                    channelName
-                }
+                val displayName = channelDisplayName()
                 if (requireContext().prefs().getBoolean(C.PLAYER_CHANNEL, true)) {
                     channel.visibility = View.VISIBLE
                     channel.text = displayName
@@ -825,54 +958,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                             }
                         }
                     }
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                            viewModel.stream.collectLatest { stream ->
-                                if (stream != null) {
-                                    stream.id?.let {
-                                        playbackService?.streamId = it
-                                        chatFragment?.updateStreamId(it)
-                                    }
-                                    if (requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) ||
-                                        !requireContext().prefs().getBoolean(C.CHAT_PUB_SUB_ENABLED, true) ||
-                                        viewersText.text.isNullOrBlank()
-                                    ) {
-                                        updateViewerCount(stream.viewerCount)
-                                    }
-                                    if (requireContext().prefs().getBoolean(C.CHAT_DISABLE, false) ||
-                                        !requireContext().prefs().getBoolean(C.CHAT_PUB_SUB_ENABLED, true) ||
-                                        title.text.isNullOrBlank() ||
-                                        category.text.isNullOrBlank()
-                                    ) {
-                                        updateStreamInfo(stream.title, stream.gameId, stream.gameSlug, stream.gameName)
-                                    }
-                                    if (requireContext().prefs().getBoolean(C.PLAYER_SHOW_UPTIME, true) &&
-                                        !uptimeLayout.isVisible
-                                    ) {
-                                        stream.createdAt?.let { date ->
-                                            Instant.parseOrNull(date)?.toEpochMilliseconds()?.takeIf { ms -> ms > 0 }?.let { createdAt ->
-                                                updateUptime(createdAt)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                            viewModel.unlistedVideoQualities.collectLatest { qualities ->
-                                if (qualities != null) {
-                                    if (qualities.isNotBlank()) {
-                                        (requireActivity() as MainActivity).startVideo(Video(), 0, qualities = qualities)
-                                    } else {
-                                        Toast.makeText(requireContext(), R.string.video_not_found, Toast.LENGTH_SHORT).show()
-                                    }
-                                    viewModel.unlistedVideoQualities.value = null
-                                }
-                            }
-                        }
-                    }
                     if (requireContext().prefs().getBoolean(C.PLAYER_RESTART, true)) {
                         restart.visibility = View.VISIBLE
                         restart.setOnClickListener {
@@ -918,38 +1003,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                         speed.setOnClickListener {
                             showController(force = true)
                             showSpeedDialog()
-                        }
-                    }
-                }
-                if (playbackService?.type == BasePlaybackService.VIDEO) {
-                    if (requireContext().prefs().getBoolean(C.PLAYER_MENU_BOOKMARK, true)) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.isBookmarked.collectLatest {
-                                    if (it != null) {
-                                        (childFragmentManager.findFragmentByTag("closeOnPip") as? PlayerSettingsDialog?)?.setBookmarkText(it)
-                                        viewModel.isBookmarked.value = null
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (!playbackService?.videoId.isNullOrBlank() && (requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true) || requireContext().prefs().getBoolean(C.PLAYER_MENU_GAMES, false))) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.gamesList.collectLatest { list ->
-                                    if (!list.isNullOrEmpty()) {
-                                        if (requireContext().prefs().getBoolean(C.PLAYER_GAMES_BUTTON, true)) {
-                                            vodGames.visibility = View.VISIBLE
-                                            vodGames.setOnClickListener {
-                                                showController(force = true)
-                                                showVodGames()
-                                            }
-                                        }
-                                        (childFragmentManager.findFragmentByTag("closeOnPip") as? PlayerSettingsDialog?)?.setVodGames()
-                                    }
-                                }
-                            }
                         }
                     }
                 }
@@ -1046,39 +1099,6 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
                                         TwitchApiHelper.getGQLHeaders(requireContext(), true),
                                         requireContext().prefs().getBoolean(C.ENABLE_INTEGRITY, false),
                                     )
-                                }
-                            }
-                        }
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.isFollowing.collectLatest {
-                                    if (it != null) {
-                                        if (it) {
-                                            follow.setImageResource(R.drawable.baseline_favorite_black_24)
-                                        } else {
-                                            follow.setImageResource(R.drawable.baseline_favorite_border_black_24)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.follow.collectLatest { pair ->
-                                    if (pair != null) {
-                                        val following = pair.first
-                                        val errorMessage = pair.second
-                                        if (!errorMessage.isNullOrBlank()) {
-                                            Toast.makeText(requireContext(), errorMessage, Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            if (following) {
-                                                Toast.makeText(requireContext(), getString(R.string.now_following, displayName), Toast.LENGTH_SHORT).show()
-                                            } else {
-                                                Toast.makeText(requireContext(), getString(R.string.unfollowed, displayName), Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                        viewModel.follow.value = null
-                                    }
                                 }
                             }
                         }
@@ -2376,6 +2396,7 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
 
     override fun onDestroyView() {
         super.onDestroyView()
+        uiService.value = null
         _binding = null
     }
 
@@ -2385,5 +2406,16 @@ abstract class PlayerFragment : BaseNetworkFragment(), RadioButtonDialogFragment
         private const val REQUEST_CODE_AUDIO_ONLY = 2
         private const val REQUEST_CODE_PLAY_PAUSE = 3
         const val KEY_OFFLINE = "offline"
+    }
+}
+
+// Install once per view. A disconnect (null) must cancel the previous service too.
+internal fun <S : Any> LifecycleOwner.observePlayerService(services: StateFlow<S?>, observe: suspend (S) -> Unit) {
+    lifecycleScope.launch {
+        repeatOnLifecycle(Lifecycle.State.STARTED) {
+            services.collectLatest { service ->
+                if (service != null) observe(service)
+            }
+        }
     }
 }

@@ -220,11 +220,19 @@ internal class PreviewDownloads(
 
     private suspend fun download(initial: String, transfer: PreviewTransfer): PreviewData? {
         var url = initial
+        var triedMedium = false
         repeat(4) {
             val result = fetch(url, transfer) ?: return null
             result.data?.let { return it }
+            val destination = when {
+                result.gatewayFailure && !triedMedium -> {
+                    triedMedium = true
+                    Gifyu.medium(url) ?: return null
+                }
+                else -> result.redirect ?: return null
+            }
             val next = try {
-                URI(url).resolve(result.redirect ?: return null).toString()
+                URI(url).resolve(destination).toString()
             } catch (_: IllegalArgumentException) {
                 return null
             } catch (_: URISyntaxException) {
@@ -235,7 +243,11 @@ internal class PreviewDownloads(
         return null
     }
 
-    private class Result(val data: PreviewData? = null, val redirect: String? = null)
+    private class Result(
+        val data: PreviewData? = null,
+        val redirect: String? = null,
+        val gatewayFailure: Boolean = false
+    )
 
     private suspend fun fetch(url: String, transfer: PreviewTransfer): Result? = suspendCancellableCoroutine { continuation ->
         val call = client.newCall(Request.Builder().url(url).build())
@@ -253,7 +265,15 @@ internal class PreviewDownloads(
                         val body = it.body
                         when {
                             it.isRedirect -> Result(redirect = it.header("Location"))
-                            it.code != 200 -> null
+                            it.code != 200 -> {
+                                val file = it.request.url
+                                val gifyu = Gifyu.accepts(file.host, file.encodedPath)
+                                val gateway = gifyu && (it.code == 502 || it.code == 504)
+                                val missing = (it.code == 404 || it.code == 410) &&
+                                        (gifyu || file.host == "litter.catbox.moe")
+                                if (gateway || missing) transfer.unavailable = true
+                                if (gateway) Result(gatewayFailure = true) else null
+                            }
                             Gifyu.isPage(url) -> {
                                 val source = body.source()
                                 val limit = 256L * 1024

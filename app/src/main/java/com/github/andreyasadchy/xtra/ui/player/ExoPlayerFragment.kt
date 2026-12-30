@@ -46,6 +46,10 @@ import org.json.JSONException
 class ExoPlayerFragment : PlayerFragment() {
 
     override var playbackService: ExoPlayerService? = null
+        set(value) {
+            field = value
+            updateUiService()
+        }
     private var serviceConnection: ServiceConnection? = null
     private var playerListener: Player.Listener? = null
     private val updateProgressAction = Runnable { if (view != null) updateProgress() }

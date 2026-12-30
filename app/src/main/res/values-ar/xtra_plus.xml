@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">ذاكرة الرموز التعبيرية المؤقتة (7TV / BTTV)</string>
+    <string name="emote_cache_size">حجم ذاكرة الرموز التعبيرية</string>
+    <string name="emote_wifi_only">تحميل الرموز مسبقًا عبر Wi-Fi فقط</string>
+    <string name="emote_wifi_summary">يستمر تحميل الرموز الظاهرة عبر بيانات الجوّال.</string>
+    <string name="emote_cache_usage">المستخدم %1$.1f م.ب من %2$d م.ب</string>
+    <string name="emote_cache_stats">هذه الجلسة · %1$d%% من الذاكرة المؤقتة\n%2$d من الذاكرة المؤقتة / %3$d من الشبكة</string>
+    <string name="emote_cache_empty">لا توجد طلبات رموز في هذه الجلسة</string>
+    <string name="emote_cache_clear">مسح ذاكرة الرموز المؤقتة</string>
+    <string name="emote_cache_error">تعذّر تحديث ذاكرة الرموز المؤقتة</string>
+    <string name="plus_sending">جارٍ إرسال الرابط…</string>
+    <string name="plus_wait_echo">في انتظار ظهور الرابط في الدردشة…</string>
+    <string name="plus_no_echo">لم يظهر الرابط بعد 8 ثوانٍ. تحقّق من الدردشة قبل إعادة الإرسال.</string>
+    <string name="plus_unconfirmed">لم يصل تأكيد من Twitch. تحقّق من الدردشة قبل إعادة الإرسال.</string>
+    <string name="plus_rejected">رفض Twitch الرسالة. راجع قواعد القناة.</string>
+    <string name="plus_duplicate">حظر Twitch رسالة مكررة.</string>
+    <string name="plus_links">حظر Twitch الرابط. راجع قواعد القناة.</string>
+    <string name="plus_moderation">أوقف المشرفون الرسالة أو رفضوها. لا تُعد إرسالها.</string>
+    <string name="plus_rate">قيّد Twitch معدل إرسال الرسائل. يُرجى الانتظار.</string>
+    <string name="plus_rules">تقيّد إعدادات القناة إرسال الرسائل.</string>
+    <string name="plus_auth">تعذّر الإرسال. تحقّق من تسجيل الدخول إلى Twitch والأذونات.</string>
+    <string name="plus_integrity">تعذّر على Twitch التحقّق من التطبيق.</string>
+    <string name="plus_too_long">الرسالة طويلة جدًا. اختصرها قبل الإرسال.</string>
+    <string name="plus_offline">انقطع الاتصال بالدردشة. تحقّق من اتصالك.</string>
+    <string name="copy_and_send">نسخ وإرسال</string>
+    <string name="mention_sound">صوت الإشارة إليك</string>
+    <string name="mention_choose">اختيار ملف صوتي</string>
+    <string name="mention_play">تشغيل الصوت</string>
+    <string name="mention_error">الملف الصوتي غير متاح</string>
+    <string name="mention_enabled">مفعّل للإشارات والردود · حتى 3 ثوانٍ</string>
+    <string name="chat_prefetch_emotes">تحميل رموز القناة مسبقًا</string>
+    <string name="chat_prefetch_emotes_summary">يحفظ حتى 80 رمزًا من الرموز الحديثة ورموز القناة في كل مرة. يستخدم بيانات الجوّال ما لم تفعّل خيار Wi-Fi فقط.</string>
+    <string name="effect_reset">إعادة ضبط (%1$d)</string>
+    <string name="effect_select">ضع الرمز قبل الكود أو بعده. يُصحح الترتيب عند الإرسال.</string>
+    <string name="effect_example">مثال · %1$s</string>
+    <string name="effect_other">تغيير الرمز</string>
+    <string name="effect_plus_group">أكواد Plus</string>
+    <string name="emote_menu_title">الرموز التعبيرية</string>
+    <string name="emote_menu_effects">التأثيرات</string>
+    <string name="emote_menu_search">البحث عن رموز</string>
+    <string name="emote_menu_backspace">حذف الكلمة الأخيرة</string>
+    <string name="emote_menu_channel">القناة</string>
+    <string name="emote_menu_name">%1$s · القناة %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">ستظهر الرموز المرسلة هنا</string>
+    <string name="emote_menu_empty">لا توجد رموز متاحة</string>
+    <string name="emote_menu_no_match">لا توجد نتائج</string>
+    <string name="emote_menu_clear">مسح البحث</string>
+    <string name="plus_settings_summary">ذاكرة الرموز والوكيل والمعاينات وصوت الإشارات والسجلات</string>
+    <string name="plus_settings_chat">صور الدردشة والصوت</string>
+    <string name="plus_settings_network">الوكيل والتشخيص</string>
+    <string name="plus_device_title">نسخة Xtra+ التجريبية</string>
+    <string name="plus_device_warning">تم الاختبار على Vivo X200 Pro بنظام Android 16. لا نضمن استقرار التطبيق على الأجهزة الأخرى.</string>
+    <string name="plus_proxy_title">وكيل رموز 7TV وBetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. تمر قوائم الرموز وصورها فقط عبر هذا الوكيل. تحتفظ الدردشة والتشغيل بإعداداتهما الخاصة.</string>
+    <string name="plus_edit">تعديل</string>
+    <string name="plus_save_enable">تفعيل</string>
+    <string name="plus_proxy_http">وكيل HTTP للرموز</string>
+    <string name="plus_invalid_proxy">أدخل مضيفًا بلا مسار ومنفذًا من 1 إلى 65535. تتطلب كلمة المرور اسم مستخدم بلا نقطتين رأسيتين.</string>
+    <string name="plus_logging">سجل التشخيص</string>
+    <string name="plus_logging_desc">يحفظ آخر 1500 حدث للتطبيق والدردشة والمشغّل والتنزيلات. لا يشمل الرسائل أو الروابط أو كلمات المرور. يُمسح السجل عند تعطيله.</string>
+    <string name="plus_copy_log">نسخ سجل التشخيص</string>
+    <string name="plus_copied">تم نسخ السجل</string>
+    <string name="chat_unlimited_previews">معاينات الدردشة بلا حد للحجم</string>
+    <string name="chat_unlimited_previews_warning">يزيل حد 50 ميغابايت لكل ملف. يُنصح باتصال سريع. تستهلك الملفات الكبيرة بيانات أكثر وقد ترفع حرارة الهاتف وتستنزف البطارية أسرع.</string>
+    <string name="chat_image_size">حجم الصور في الدردشة</string>
+    <string name="chat_image_size_compact">صغير (افتراضي)</string>
+    <string name="chat_image_size_medium">متوسط</string>
+    <string name="plus_file_unavailable">الملف غير متاح</string>
+    <string-array name="effect_names">
+        <item>أعرض</item>
+        <item>عرض مضاعف</item>
+        <item>انعكاس أفقي</item>
+        <item>قلب رأسي</item>
+        <item>بلا مسافة</item>
+        <item>ملعون</item>
+        <item>تدوير لليسار</item>
+        <item>تدوير لليمين</item>
+        <item>حفلة</item>
+        <item>اهتزاز</item>
+        <item>دوران</item>
+        <item>قوس قزح</item>
+        <item>نشاط مفرط</item>
+        <item>رقص</item>
+        <item>ارتداد</item>
+        <item>انزلاق</item>
+        <item>دخول</item>
+        <item>خروج</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>صغير · 100 MB</item>
+        <item>متوازن (افتراضي) · 250 MB</item>
+        <item>موسّع · 500 MB</item>
+        <item>أقصى · 1 GB</item>
+    </string-array>
+</resources>

@@ -5,6 +5,7 @@ import java.io.EOFException
 
 /** One writer per shared GET. No references to rows, accounts or message text. */
 internal class PreviewTransfer {
+    @Volatile var unavailable = false
     @Volatile var total = -1L
     @Volatile var received = 0L
     @Volatile var firstFrame: ByteArray? = null

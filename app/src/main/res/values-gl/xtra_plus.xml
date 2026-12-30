@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">Caché de emoticonas (7TV / BTTV)</string>
+    <string name="emote_cache_size">Tamaño da caché de emoticonas</string>
+    <string name="emote_wifi_only">Precargar emoticonas só con wifi</string>
+    <string name="emote_wifi_summary">As emoticonas visibles tamén se cargan con datos móbiles.</string>
+    <string name="emote_cache_usage">En uso: %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">Nesta sesión · %1$d%% da caché\n%2$d da caché / %3$d da rede</string>
+    <string name="emote_cache_empty">Non se solicitaron emoticonas nesta sesión</string>
+    <string name="emote_cache_clear">Baleirar a caché de emoticonas</string>
+    <string name="emote_cache_error">Non se puido actualizar a caché de emoticonas</string>
+    <string name="plus_sending">Enviando a ligazón…</string>
+    <string name="plus_wait_echo">Agardando a que apareza a ligazón na conversa…</string>
+    <string name="plus_no_echo">A ligazón non apareceu en 8 segundos. Revisa a conversa antes de volver enviala.</string>
+    <string name="plus_unconfirmed">Sen confirmación de Twitch. Revisa a conversa antes de volver enviar.</string>
+    <string name="plus_rejected">Twitch rexeitou a mensaxe. Consulta as regras da canle.</string>
+    <string name="plus_duplicate">Twitch bloqueou unha mensaxe duplicada.</string>
+    <string name="plus_links">Twitch bloqueou a ligazón. Consulta as regras da canle.</string>
+    <string name="plus_moderation">A moderación retivo ou rexeitou a mensaxe. Non a volvas enviar.</string>
+    <string name="plus_rate">Twitch limitou a frecuencia de envío. Agarda un intre.</string>
+    <string name="plus_rules">A configuración da canle restrinxe o envío de mensaxes.</string>
+    <string name="plus_auth">Non se pode enviar. Comproba a sesión e os permisos de Twitch.</string>
+    <string name="plus_integrity">Twitch non puido verificar o cliente.</string>
+    <string name="plus_too_long">Mensaxe demasiado longa. Acúrtaa antes de enviala.</string>
+    <string name="plus_offline">Conversa desconectada. Comproba a conexión.</string>
+    <string name="copy_and_send">Copiar e enviar</string>
+    <string name="mention_sound">Son das mencións</string>
+    <string name="mention_choose">Escoller ficheiro de son</string>
+    <string name="mention_play">Reproducir son</string>
+    <string name="mention_error">Ficheiro de son non dispoñible</string>
+    <string name="mention_enabled">Activado para @mencións e respostas · ata 3 segundos</string>
+    <string name="chat_prefetch_emotes">Precargar as emoticonas da canle</string>
+    <string name="chat_prefetch_emotes_summary">Garda na caché ata 80 emoticonas recentes e da canle de cada vez. Usa datos móbiles agás se activas o modo só con wifi.</string>
+    <string name="effect_reset">Restablecer (%1$d)</string>
+    <string name="effect_select">Pon a emoticona antes ou despois do código. A orde corrixirase ao enviar.</string>
+    <string name="effect_example">Exemplo · %1$s</string>
+    <string name="effect_other">Cambiar emoticona</string>
+    <string name="effect_plus_group">Códigos Plus</string>
+    <string name="emote_menu_title">Emoticonas</string>
+    <string name="emote_menu_effects">Efectos</string>
+    <string name="emote_menu_search">Buscar emoticonas</string>
+    <string name="emote_menu_backspace">Borrar a última palabra</string>
+    <string name="emote_menu_channel">Canle</string>
+    <string name="emote_menu_name">%1$s · Canle %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">Aquí aparecerán as emoticonas enviadas</string>
+    <string name="emote_menu_empty">Non hai emoticonas dispoñibles</string>
+    <string name="emote_menu_no_match">Sen resultados</string>
+    <string name="emote_menu_clear">Borrar a busca</string>
+    <string name="plus_settings_summary">Caché e proxy de emoticonas, vistas previas, son das mencións e rexistros</string>
+    <string name="plus_settings_chat">Imaxes e son da conversa</string>
+    <string name="plus_settings_network">Proxy e diagnóstico</string>
+    <string name="plus_device_title">Versión de proba de Xtra+</string>
+    <string name="plus_device_warning">Probada no Vivo X200 Pro (Android 16). Non se garante a estabilidade noutros modelos.</string>
+    <string name="plus_proxy_title">Proxy para emoticonas de 7TV e BetterTTV</string>
+    <string name="plus_proxy_summary">%1$s. Só pasan por este proxy as listas e imaxes de emoticonas. A conversa e a reprodución conservan os seus axustes.</string>
+    <string name="plus_edit">Editar</string>
+    <string name="plus_save_enable">Activar</string>
+    <string name="plus_proxy_http">Proxy HTTP para emoticonas</string>
+    <string name="plus_invalid_proxy">Indica un servidor sen ruta e un porto entre 1 e 65535. Se usas contrasinal, indica un nome de usuario sen dous puntos.</string>
+    <string name="plus_logging">Rexistro de diagnóstico</string>
+    <string name="plus_logging_desc">Garda os últimos 1500 eventos da aplicación, conversa, reprodutor e descargas. Exclúe mensaxes, URL e contrasinais. Ao desactivalo bórrase o rexistro.</string>
+    <string name="plus_copy_log">Copiar rexistro de diagnóstico</string>
+    <string name="plus_copied">Rexistro copiado</string>
+    <string name="chat_unlimited_previews">Vistas previas sen límite de tamaño</string>
+    <string name="chat_unlimited_previews_warning">Elimina o límite de 50 MB por ficheiro. Recoméndase unha conexión rápida. Os ficheiros grandes consumen máis datos, poden quentar o teléfono e esgotar antes a batería.</string>
+    <string name="chat_image_size">Tamaño das imaxes na conversa</string>
+    <string name="chat_image_size_compact">Compacto (predeterminado)</string>
+    <string name="chat_image_size_medium">Medio</string>
+    <string name="plus_file_unavailable">Ficheiro non dispoñible</string>
+    <string-array name="effect_names">
+        <item>Máis ancho</item>
+        <item>Ancho dobre</item>
+        <item>Espello</item>
+        <item>Boca abaixo</item>
+        <item>Sen espazo</item>
+        <item>Maldito</item>
+        <item>Xirar á esquerda</item>
+        <item>Xirar á dereita</item>
+        <item>Festa</item>
+        <item>Tremer</item>
+        <item>Dar voltas</item>
+        <item>Arco da vella</item>
+        <item>Hiperactivo</item>
+        <item>Bailar</item>
+        <item>Saltar</item>
+        <item>Esvarar</item>
+        <item>Entrar</item>
+        <item>Saír</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>Compacto · 100 MB</item>
+        <item>Equilibrado (predeterminado) · 250 MB</item>
+        <item>Ampliado · 500 MB</item>
+        <item>Máximo · 1 GB</item>
+    </string-array>
+</resources>

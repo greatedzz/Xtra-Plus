@@ -51,4 +51,63 @@ class ChatActionsTest {
             assertNull(Gifyu.original("""<meta property="og:image" content="$bad">"""))
         }
     }
+
+    @Test fun gifyuGatewayFailureUsesOneSameHostMediumVariant() = runBlocking {
+        val original = "https://s13.gifyu.com/images/blWSI.gif"
+        val medium = "https://s13.gifyu.com/images/blWSI.md.gif"
+        val page = "https://gifyu.com/image/blWSI"
+        for (start in listOf(page, original)) {
+            val requests = mutableListOf<String>()
+            val store = PreviewDownloads(previewClient().addInterceptor { chain ->
+                val url = chain.request().url.toString()
+                requests.add(url)
+                val bytes = if (url == page) """<meta property="og:image" content="$original">""".toByteArray()
+                    else PreviewFixtures.samples[2]
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(if (url == original) 502 else 200).message("test").body(bytes.toResponseBody()).build()
+            }.build())
+            repeat(2) { assertArrayEquals(PreviewFixtures.samples[2], (store.get(start) as PreviewData.Small).bytes) }
+            assertEquals(if (start == page) listOf(page, original, medium) else listOf(original, medium), requests)
+        }
+        for (bad in listOf(medium, page, "$original?key=test", original.replace("s13", "s99"),
+            original.replace("s13.gifyu.com", "i.imgur.com"), original.replace("https:", "http:"))) {
+            assertNull(Gifyu.medium(bad))
+        }
+    }
+
+    @Test fun gifyuRedirectCannotRestartMediumFallback() = runBlocking {
+        val original = "https://s13.gifyu.com/images/blWSI.gif"
+        val medium = "https://s13.gifyu.com/images/blWSI.md.gif"
+        val requests = mutableListOf<String>()
+        val store = PreviewDownloads(previewClient().addInterceptor { chain ->
+            val url = chain.request().url.toString()
+            requests.add(url)
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(if (url == medium) 302 else 502).header("Location", original)
+                .message("test").body(byteArrayOf().toResponseBody()).build()
+        }.build())
+        assertNull(store.get(original))
+        assertEquals(listOf(original, medium, original), requests)
+    }
+
+    @Test fun missingLitterboxAndGifyuOutageKeepLinkAndAllowRecovery() = runBlocking {
+        for (status in listOf(404, 410, 502, 504)) {
+            val url = if (status < 500) "https://litter.catbox.moe/msol3h.jpg" else "https://s13.gifyu.com/images/blWSI.gif"
+            var unavailable = true
+            var count = 0
+            val store = PreviewDownloads(previewClient().addInterceptor { chain ->
+                count++
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                    .code(if (unavailable) status else 200).message("test")
+                    .body(PreviewFixtures.samples[0].toResponseBody()).build()
+            }.build())
+            lateinit var transfer: PreviewTransfer
+            assertNull(store.get(url) { transfer = it })
+            assertTrue(transfer.unavailable)
+            assertEquals(if (status < 500) 1 else 2, count)
+            unavailable = false
+            assertNotNull(store.get(url) { transfer = it })
+            assertFalse(transfer.unavailable)
+        }
+    }
 }

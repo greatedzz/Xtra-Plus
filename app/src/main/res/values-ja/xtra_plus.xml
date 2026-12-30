@@ -1,0 +1,96 @@
+<resources>
+    <string name="emote_cache_title">スタンプのキャッシュ (7TV / BTTV)</string>
+    <string name="emote_cache_size">スタンプのキャッシュ容量</string>
+    <string name="emote_wifi_only">Wi-Fi 接続時のみスタンプを先読み</string>
+    <string name="emote_wifi_summary">表示中のスタンプはモバイル通信でも読み込みます。</string>
+    <string name="emote_cache_usage">使用量 %1$.1f MB / %2$d MB</string>
+    <string name="emote_cache_stats">今回のセッション · %1$d%% がキャッシュから\nキャッシュ %2$d 件 / ネットワーク %3$d 件</string>
+    <string name="emote_cache_empty">今回のセッションではスタンプのリクエストはありません</string>
+    <string name="emote_cache_clear">スタンプのキャッシュを消去</string>
+    <string name="emote_cache_error">スタンプのキャッシュを更新できません</string>
+    <string name="plus_sending">リンクを送信中…</string>
+    <string name="plus_wait_echo">リンクがチャットに表示されるのを待っています…</string>
+    <string name="plus_no_echo">8 秒経ってもリンクが表示されません。再送する前にチャットを確認してください。</string>
+    <string name="plus_unconfirmed">Twitch から確認が届いていません。再送する前にチャットを確認してください。</string>
+    <string name="plus_rejected">Twitch がメッセージを拒否しました。チャンネルのルールを確認してください。</string>
+    <string name="plus_duplicate">Twitch が重複メッセージをブロックしました。</string>
+    <string name="plus_links">Twitch がリンクをブロックしました。チャンネルのルールを確認してください。</string>
+    <string name="plus_moderation">モデレーションによりメッセージが保留または拒否されました。再送しないでください。</string>
+    <string name="plus_rate">Twitch が送信頻度を制限しています。しばらくお待ちください。</string>
+    <string name="plus_rules">チャンネルの設定により送信が制限されています。</string>
+    <string name="plus_auth">送信できません。Twitch のログイン状態と権限を確認してください。</string>
+    <string name="plus_integrity">Twitch がクライアントを確認できませんでした。</string>
+    <string name="plus_too_long">メッセージが長すぎます。短くして送信してください。</string>
+    <string name="plus_offline">チャットの接続が切れました。通信状況を確認してください。</string>
+    <string name="copy_and_send">コピーして送信</string>
+    <string name="mention_sound">メンション通知音</string>
+    <string name="mention_choose">音声ファイルを選択</string>
+    <string name="mention_play">通知音を再生</string>
+    <string name="mention_error">音声ファイルを利用できません</string>
+    <string name="mention_enabled">メンションと返信の通知音が有効です · 最長 3 秒</string>
+    <string name="chat_prefetch_emotes">チャンネルのスタンプを先読み</string>
+    <string name="chat_prefetch_emotes_summary">最近使ったスタンプとチャンネルのスタンプを一度に最大 80 個キャッシュします。Wi-Fi 限定が無効の場合はモバイル通信も使用します。</string>
+    <string name="effect_reset">リセット（%1$d）</string>
+    <string name="effect_select">スタンプはコードの前後どちらに置いても、送信時に順序が調整されます。</string>
+    <string name="effect_example">例 · %1$s</string>
+    <string name="effect_other">別のスタンプ</string>
+    <string name="effect_plus_group">Plus コード</string>
+    <string name="emote_menu_title">スタンプ</string>
+    <string name="emote_menu_effects">エフェクト</string>
+    <string name="emote_menu_search">スタンプを検索</string>
+    <string name="emote_menu_backspace">最後の単語を削除</string>
+    <string name="emote_menu_channel">チャンネル</string>
+    <string name="emote_menu_name">%1$s · チャンネル %2$s</string>
+    <string name="emote_menu_twitch">Twitch</string>
+    <string name="emote_menu_recent_empty">送信したスタンプがここに表示されます</string>
+    <string name="emote_menu_empty">利用できるスタンプはありません</string>
+    <string name="emote_menu_no_match">一致する項目がありません</string>
+    <string name="emote_menu_clear">検索をクリア</string>
+    <string name="plus_settings_summary">スタンプのキャッシュとプロキシ、プレビュー、メンション通知音、ログ</string>
+    <string name="plus_settings_chat">チャットの画像と音声</string>
+    <string name="plus_settings_network">プロキシと診断</string>
+    <string name="plus_device_title">Xtra+ テスト版</string>
+    <string name="plus_device_warning">Vivo X200 Pro（Android 16）で動作確認済み。他の機種での安定動作は保証されません。</string>
+    <string name="plus_proxy_title">7TV と BetterTTV のスタンプ用プロキシ</string>
+    <string name="plus_proxy_summary">%1$s。このプロキシを経由するのはスタンプの一覧と画像のみです。チャットと再生にはそれぞれの設定が適用されます。</string>
+    <string name="plus_edit">編集</string>
+    <string name="plus_save_enable">有効にする</string>
+    <string name="plus_proxy_http">スタンプ用 HTTP プロキシ</string>
+    <string name="plus_invalid_proxy">パスを含まないホスト名と 1～65535 のポートを指定してください。パスワードを使用する場合はコロンを含まないユーザー名が必要です。</string>
+    <string name="plus_logging">診断ログ</string>
+    <string name="plus_logging_desc">アプリ、チャット、プレーヤー、ダウンロードの最新 1500 件のイベントを保存します。メッセージ、URL、パスワードは含みません。無効にするとログが消去されます。</string>
+    <string name="plus_copy_log">診断ログをコピー</string>
+    <string name="plus_copied">ログをコピーしました</string>
+    <string name="chat_unlimited_previews">チャットのプレビュー容量を無制限にする</string>
+    <string name="chat_unlimited_previews_warning">ファイルごとの 50 MB 制限を解除します。高速回線を推奨します。大きなファイルは通信量が多く、端末の発熱や電池の消耗を招くことがあります。</string>
+    <string name="chat_image_size">チャットの画像サイズ</string>
+    <string name="chat_image_size_compact">コンパクト（既定）</string>
+    <string name="chat_image_size_medium">中</string>
+    <string name="plus_file_unavailable">ファイルを利用できません</string>
+    <string-array name="effect_names">
+        <item>幅広</item>
+        <item>幅を 2 倍にする</item>
+        <item>左右反転</item>
+        <item>上下反転</item>
+        <item>間隔を詰める</item>
+        <item>呪い</item>
+        <item>左回転</item>
+        <item>右回転</item>
+        <item>パーティー</item>
+        <item>揺らす</item>
+        <item>回転</item>
+        <item>虹色</item>
+        <item>ハイパー</item>
+        <item>ダンス</item>
+        <item>バウンド</item>
+        <item>スライド</item>
+        <item>登場</item>
+        <item>退場</item>
+    </string-array>
+    <string-array name="emote_cache_entries">
+        <item>コンパクト · 100 MB</item>
+        <item>バランス（既定） · 250 MB</item>
+        <item>拡張 · 500 MB</item>
+        <item>最大 · 1 GB</item>
+    </string-array>
+</resources>

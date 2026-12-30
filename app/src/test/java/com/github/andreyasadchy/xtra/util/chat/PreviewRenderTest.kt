@@ -95,6 +95,39 @@ class PreviewRenderTest : LifecycleOwner {
         fail("Timed out waiting for preview")
     }
 
+    @Test fun unavailableFilesStayClickableAndReloadWhenRowReturns() {
+        for (url in listOf("https://litter.catbox.moe/msol3h.jpg", "https://s13.gifyu.com/images/blWSI.gif")) {
+            val requests = AtomicInteger()
+            val outage = java.util.concurrent.atomic.AtomicBoolean(true)
+            val client = previewClient().addInterceptor { chain ->
+                requests.incrementAndGet()
+                val code = if (!outage.get()) 200 else if (url.contains("litter.catbox.moe")) 404 else 502
+                Response.Builder().request(chain.request()).protocol(Protocol.HTTP_2).code(code).message("test")
+                    .body(PreviewFixtures.samples[1].toResponseBody()).build()
+            }.build()
+            val row = Row(PreviewDownloads(client), url, "0", true, 1)
+            await { !row.preview.busy }
+            assertEquals(0, row.preview.readyCount)
+            val expected = if (url.contains("litter.catbox.moe")) 1 else 2
+            assertEquals(expected, requests.get())
+            val visible = row.view.text as Spanned
+            assertEquals(url, visible.getSpans(0, visible.length, URLSpan::class.java).single().url)
+            assertEquals("Viewer1: $url", visible.toString())
+            // Drawing the unavailable label must work even before a second bind.
+            val span = visible.getSpans(0, visible.length, ReplacementSpan::class.java).single()
+            span.draw(Canvas(Bitmap.createBitmap(400, 200, Bitmap.Config.ARGB_8888)),
+                visible, visible.getSpanStart(span), visible.length, 0f, 0, 100, 200, row.view.paint)
+            row.preview.onViewDetachedFromWindow(row.view)
+            outage.set(false)
+            row.preview.onViewAttachedToWindow(row.view)
+            row.preview.onPreDraw()
+            await { !row.preview.busy }
+            assertEquals(1, row.preview.readyCount)
+            assertEquals(expected + 1, requests.get())
+            row.preview.clear()
+        }
+    }
+
     @Test fun mediumFitsWholeFourByThreeImageInsideBothBounds() {
         val prefs = RuntimeEnvironment.getApplication().prefs()
         prefs.edit { putString(C.CHAT_IMAGE_SIZE, "medium") }

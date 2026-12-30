@@ -20,6 +20,17 @@ internal object Gifyu {
         return (uri.host.equals("gifyu.com", true) || uri.host.equals("www.gifyu.com", true)) && page.matches(uri.rawPath)
     }
 
+    // Only the canonical short file IDs have this sibling on the same Gifyu CDN.
+    // Never forward signed queries, guess a different server or recurse on .md files.
+    private val canonical = Regex("""/images/([A-Za-z0-9]{5,12})[.](gif|jpg|jpeg|png|webp)""")
+
+    fun medium(url: String): String? {
+        val uri = URI(url)
+        if (uri.host?.lowercase() !in hosts || uri.rawQuery != null || PreviewLink.direct(url) == null) return null
+        val (id, ext) = canonical.matchEntire(uri.rawPath)?.destructured ?: return null
+        return uri.resolve("/images/$id.md.$ext").toString()
+    }
+
     fun original(html: String): String? {
         for (tag in meta.findAll(html)) {
             val attributes = attr.findAll(tag.value).associate { it.groupValues[1].lowercase() to it.groupValues[2] }

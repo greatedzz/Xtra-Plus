@@ -25,6 +25,25 @@ import org.robolectric.shadows.ShadowNetworkCapabilities
 @Config(sdk = [36], application = XtraApp::class, manifest = Config.NONE, qualifiers = "ru")
 @ConscryptMode(ConscryptMode.Mode.OFF)
 class EmoteCacheSettingsTest {
+    @Test fun plusResourcesFormatInEverySupportedLocale() {
+        val app = org.robolectric.RuntimeEnvironment.getApplication()
+        val english = "File unavailable"
+        for (tag in listOf("en", "ru", "ar", "de", "es", "fr", "gl", "id", "it", "ja", "pt-BR", "sc", "tr", "zh-CN", "zh-TW")) {
+            val configuration = android.content.res.Configuration(app.resources.configuration)
+            configuration.setLocale(java.util.Locale.forLanguageTag(tag))
+            val local = app.createConfigurationContext(configuration)
+            val unavailable = local.getString(R.string.plus_file_unavailable)
+            if (tag == "en") assertEquals(english, unavailable) else assertNotEquals(tag, english, unavailable)
+            assertEquals(tag, 4, local.resources.getStringArray(R.array.emote_cache_entries).size)
+            assertEquals(tag, 18, local.resources.getStringArray(R.array.effect_names).size)
+            assertTrue(tag, local.getString(R.string.emote_cache_usage, 12.5, 250).isNotBlank())
+            val stats = local.getString(R.string.emote_cache_stats, 90, 9L, 1L)
+            assertTrue(tag, stats.contains('\n') && stats.contains('%'))
+            val name = local.getString(R.string.emote_menu_name, "Smile", "Example")
+            assertTrue(tag, "Smile" in name && "Example" in name)
+        }
+    }
+
     @Test fun mobileIsAllowedByDefaultWifiToggleRestrictsOnlyWarmup() {
         val caps = ShadowNetworkCapabilities.newInstance()
         val shadow = shadowOf(caps)
