@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src="app/src/debug/res/mipmap-xxxhdpi/ic_launcher.png" width="104" height="104" alt="Значок Xtra+">
+<img src="docs/launcher-check.png" width="128" height="128" alt="Значок Xtra+">
 
 # Xtra+
 
 **Twitch для Android с расширенным чатом**
 
-Смотри стрим, открывай картинки прямо в чате и сочетай эффекты на смайлах.
+Картинки и GIF в сообщениях · Поиск смайлов · 34 команды эффектов
 
 ![Android 7.0 и новее](https://img.shields.io/badge/Android-7.0%2B-238765?style=flat-square&logo=android&logoColor=white)
 ![Тестовые сборки](https://img.shields.io/badge/канал-тестовый-7954C9?style=flat-square)
