@@ -1,6 +1,7 @@
 package com.github.andreyasadchy.xtra.util.chat
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -17,10 +18,10 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -50,30 +51,46 @@ internal class EmotePrefetch(private val context: Context) {
             close()
             return@callbackFlow
         }
+        // The network itself need not change when the user turns on Wi-Fi only.
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == C.CHAT_PREFETCH_EMOTES || key == C.EMOTE_WIFI_ONLY) {
+                trySend(allowedNow())
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
         trySend(allowedNow())
-        awaitClose { cm.unregisterNetworkCallback(callback) }
+        awaitClose {
+            prefs.unregisterOnSharedPreferenceChangeListener(listener)
+            cm.unregisterNetworkCallback(callback)
+        }
     }.distinctUntilChanged()
 
-    suspend fun observe(catalog: Flow<EmoteCatalog>, recent: Flow<List<RecentEmote>>) {
-        val cm = manager ?: return
-        if (!prefs.getBoolean(C.CHAT_PREFETCH_EMOTES, true)) return
+    // Keep catalog diffing and URL deduplication off the view lifecycle's main dispatcher too.
+    suspend fun observe(catalog: Flow<EmoteCatalog>, recent: Flow<List<RecentEmote>>) = withContext(Dispatchers.Default) {
+        val cm = manager ?: return@withContext
         delay(START_DELAY_MS)
         val assets = context.emoteAssets
-        val epoch = assets.epoch
+        var epoch = assets.epoch
         connectivity(cm).collectLatest { online ->
             if (!online) return@collectLatest
             val quality = prefs.getString(C.CHAT_IMAGE_QUALITY, "4")
             var previous: Set<String>? = null
             catalog.combine(recent) { set, history -> plan(set, history, quality, Int.MAX_VALUE).map { it.first } }
-                .flowOn(Dispatchers.Default)
                 .distinctUntilChanged()
                 .collectLatest { urls ->
+                    if (assets.epoch !== epoch) {
+                        completed.clear()
+                        epoch = assets.epoch
+                        previous = null
+                    }
                     val old = previous
-                    previous = urls.toHashSet()
+                    val current = urls.toHashSet()
+                    previous = current
+                    completed.retainAll(current)
                     // New versions can be outside the first page of a large channel.
                     val queue = prioritize(urls, old).filterNot { it in completed }
                     download(queue) { url ->
-                        if (assets.epoch == epoch && allowedNow() && assets.warm(url)) completed += url
+                        if (assets.epoch === epoch && allowedNow() && assets.warm(url, epoch)) completed += url
                     }
                 }
         }

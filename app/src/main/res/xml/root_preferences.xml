@@ -2,24 +2,27 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <Preference
-        android:key="plus_settings"
-        android:icon="@mipmap/ic_launcher"
-        android:title="@string/app_name"
-        android:summary="@string/plus_settings_summary"
-        app:singleLineTitle="false" />
-
-    <Preference
+        android:order="0"
         android:key="plus_device"
-        android:icon="@android:drawable/ic_dialog_alert"
+        android:icon="@drawable/ic_warning_amber"
         android:title="@string/plus_device_title"
         android:summary="@string/plus_device_warning"
         android:selectable="false"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:order="1"
+        android:key="plus_settings"
+        android:title="@string/app_name"
+        android:summary="@string/plus_settings_summary"
+        app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <ListPreference
         android:defaultValue="auto"
         android:entries="@array/languageEntries"
         android:entryValues="@array/language"
+        android:order="2"
         android:key="ui_language"
         android:summary="%s"
         android:title="@string/language"
@@ -28,6 +31,7 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="false"
+        android:order="3"
         android:key="ui_draw_behind_cutouts"
         android:title="@string/draw_behind_cutouts"
         app:iconSpaceReserved="false"
@@ -35,24 +39,28 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="false"
+        android:order="4"
         android:key="live_notifications_enabled"
         android:title="@string/live_notifications"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="5"
         android:key="theme_settings"
         android:title="@string/theme"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="6"
         android:key="ui_settings"
         android:title="@string/ui_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="7"
         android:key="chat_settings"
         android:title="@string/chat_settings"
         app:iconSpaceReserved="false"
@@ -60,6 +68,7 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
+        android:order="8"
         android:key="player_picture_in_picture"
         android:title="@string/picture_in_picture"
         app:iconSpaceReserved="false"
@@ -67,6 +76,7 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
+        android:order="9"
         android:key="player_background_audio"
         android:title="@string/use_background_audio"
         app:iconSpaceReserved="false"
@@ -74,24 +84,28 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="true"
+        android:order="10"
         android:key="player_background_audio_locked"
         android:title="@string/use_background_audio_locked"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="11"
         android:key="player_settings"
         android:title="@string/player_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="12"
         android:key="player_button_settings"
         android:title="@string/player_buttons"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="13"
         android:key="buffer_settings"
         android:title="@string/buffer_settings"
         app:iconSpaceReserved="false"
@@ -99,12 +113,14 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="false"
+        android:order="14"
         android:key="player_use_custom_proxy"
         android:title="@string/use_custom_proxies"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="15"
         android:key="custom_proxy_settings"
         android:title="@string/custom_proxy_settings"
         app:iconSpaceReserved="false"
@@ -112,24 +128,28 @@
 
     <SwitchPreferenceCompat
         android:defaultValue="false"
+        android:order="16"
         android:key="player_use_stream_proxy"
         android:title="@string/use_stream_proxies"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="17"
         android:key="stream_proxy_settings"
         android:title="@string/proxy_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="18"
         android:key="playback_settings"
         android:title="@string/playback_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="19"
         android:key="api_token_settings"
         android:title="@string/api_token_settings"
         app:iconSpaceReserved="false"
@@ -139,6 +159,7 @@
         android:defaultValue="OkHttp"
         android:entries="@array/networkLibraryEntries"
         android:entryValues="@array/networkLibraryEntries"
+        android:order="20"
         android:key="network_library"
         android:summary="%s"
         android:title="@string/network_library"
@@ -146,36 +167,42 @@
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="21"
         android:key="download_settings"
         android:title="@string/download_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="22"
         android:key="check_updates"
         android:title="@string/check_updates"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="23"
         android:key="update_settings"
         android:title="@string/update_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="24"
         android:key="backup_settings"
         android:title="@string/backup_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="25"
         android:key="restore_settings"
         android:title="@string/restore_settings"
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
     <Preference
+        android:order="26"
         android:key="debug_settings"
         android:title="@string/debug_settings"
         app:iconSpaceReserved="false"

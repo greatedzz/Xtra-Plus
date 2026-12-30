@@ -29,7 +29,11 @@ import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import okhttp3.ResponseBody
+import okio.Buffer
+import okio.ForwardingSource
 import okio.blackholeSink
+import okio.buffer
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -80,7 +84,11 @@ internal class EmoteAssetCache(
     @Volatile private var session = Session(EmoteCacheSize.read(context.prefs().getString(C.EMOTE_CACHE_SIZE, null)), Counters())
 
     // The disk owner is OkHttp alone. Coil and Glide must not write a second encoded copy.
-    private inner class Session(val capacity: EmoteCacheSize, val counters: Counters) {
+    private inner class Session(
+        val capacity: EmoteCacheSize,
+        val counters: Counters,
+        @Volatile var emptyAfterClear: Boolean = false,
+    ) {
         val disk = Cache(directory, capacity.bytes)
         private val access = ReentrantReadWriteLock()
         @Volatile private var retiring = false
@@ -94,13 +102,20 @@ internal class EmoteAssetCache(
                 // must never reach OkHttp's CacheInterceptor with a closed journal.
                 val response = access.read {
                     if (retiring) throw IOException("Emote cache replaced")
+                    emptyAfterClear = false
                     chain.proceed(chain.request())
                 }
-                if (response.code == 200 && response.body.contentType()?.type == "image") {
+                if (response.code != 200 || response.body.contentType()?.type != "image") {
+                    response
+                } else {
                     val source = if (response.cacheResponse != null && response.networkResponse == null) "DISK_HIT" else "NETWORK_FETCH"
-                    counters.record(source, chain.request().url.toString())
+                    val call = chain.call()
+                    val url = chain.request().url
+                    val body = CountedBody(response.body) {
+                        if (!call.isCanceled()) counters.record(source, url.toString())
+                    }
+                    response.newBuilder().body(body).build()
                 }
-                response
             }
             .addNetworkInterceptor(ImmutableAssetHeaders(accepts))
             .build()
@@ -135,6 +150,30 @@ internal class EmoteAssetCache(
     val loader get() = session.imageLoader.value
     internal val epoch: Any get() = session.counters
 
+    // Headers alone do not mean that an image arrived. Count the last byte, or EOF for
+    // chunked bodies, without buffering a second copy of the image in memory.
+    private class CountedBody(private val body: ResponseBody, completed: () -> Unit) : ResponseBody() {
+        private val stream = object : ForwardingSource(body.source()) {
+            private val expected = body.contentLength()
+            private var received = 0L
+            private var counted = false
+
+            override fun read(sink: Buffer, byteCount: Long): Long {
+                val n = super.read(sink, byteCount)
+                if (n > 0) received += n
+                if (!counted && received > 0 && (received == expected || (expected < 0 && n == -1L))) {
+                    counted = true
+                    completed()
+                }
+                return n
+            }
+        }.buffer()
+
+        override fun source() = stream
+        override fun contentType() = body.contentType()
+        override fun contentLength() = body.contentLength()
+    }
+
     private class ImmutableAssetHeaders(private val accepts: (HttpUrl) -> Boolean) : Interceptor {
         override fun intercept(chain: Interceptor.Chain): Response {
             val request = chain.request()
@@ -151,11 +190,10 @@ internal class EmoteAssetCache(
         }
     }
 
-    override fun newCall(request: Request): Call = call(request, false)
+    override fun newCall(request: Request): Call = call(session, request, false)
 
-    private fun call(request: Request, lowPriority: Boolean): Call {
+    private fun call(current: Session, request: Request, lowPriority: Boolean): Call {
         require(request.method == "GET" && accepts(request.url))
-        val current = session
         val base = if (lowPriority) current.background else current.client
         val client = EmoteProxy.forUrl(request.url.toString(), base) ?: base
         return client.newCall(request.newBuilder()
@@ -164,8 +202,14 @@ internal class EmoteAssetCache(
     }
 
     /** Consume the response stream to commit OkHttp's cache editor, without decoding frames. */
-    suspend fun warm(url: String): Boolean = suspendCancellableCoroutine { continuation ->
-        val call = call(Request.Builder().url(url).build(), true)
+    suspend fun warm(url: String, expectedEpoch: Any = epoch): Boolean = suspendCancellableCoroutine { continuation ->
+        // Pin the same session we checked. An old prefetch queue must not refill a cleared cache.
+        val current = session
+        if (current.counters !== expectedEpoch) {
+            continuation.resume(false)
+            return@suspendCancellableCoroutine
+        }
+        val call = call(current, Request.Builder().url(url).build(), true)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = continuation.resume(false)
@@ -186,7 +230,9 @@ internal class EmoteAssetCache(
     suspend fun usage() = withContext(Dispatchers.IO) {
         maintenance.withLock {
             val current = session
-            val bytes = if (directory.list().isNullOrEmpty()) 0L else current.disk.size()
+            // OkHttp tracks size in its journal. Do not list thousands of files on every UI tick
+            // or recreate the journal just to display zero immediately after clearing.
+            val bytes = if (current.emptyAfterClear) 0L else current.disk.size()
             Usage(bytes, current.capacity, current.counters.cacheHits.get(), current.counters.networkFetches.get())
         }
     }
@@ -198,7 +244,7 @@ internal class EmoteAssetCache(
         maintenance.withLock {
             val old = session
             if (size == old.capacity) return@withLock
-            val next = Session(size ?: old.capacity, if (clear) Counters() else old.counters)
+            val next = Session(size ?: old.capacity, if (clear) Counters() else old.counters, emptyAfterClear = clear)
             try {
                 old.retire(clear)
             } finally {

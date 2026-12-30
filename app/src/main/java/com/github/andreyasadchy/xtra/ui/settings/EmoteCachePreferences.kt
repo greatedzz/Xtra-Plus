@@ -8,6 +8,7 @@ import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.util.C
+import com.github.andreyasadchy.xtra.util.chat.EmoteAssetCache
 import com.github.andreyasadchy.xtra.util.chat.EmoteCacheSize
 import com.github.andreyasadchy.xtra.util.chat.emoteAssets
 import kotlinx.coroutines.delay
@@ -22,8 +23,12 @@ internal fun PreferenceFragmentCompat.bindEmoteCache() {
     val usage = requireNotNull(findPreference<Preference>("emote_cache_usage"))
     val clear = requireNotNull(findPreference<Preference>("emote_cache_clear"))
 
+    var displayed: EmoteAssetCache.Usage? = null
+
     suspend fun update() {
         val stats = assets.usage()
+        if (stats == displayed) return
+        displayed = stats
         usage.title = getString(R.string.emote_cache_usage, stats.bytes / 1048576.0, stats.capacity.mib)
         val total = stats.hits + stats.network
         usage.summary = if (total == 0L) getString(R.string.emote_cache_empty)
@@ -38,6 +43,7 @@ internal fun PreferenceFragmentCompat.bindEmoteCache() {
                 if (preset == null) assets.clear() else assets.resize(preset)
                 update()
             } catch (_: IOException) {
+                displayed = null
                 usage.setSummary(R.string.emote_cache_error)
             } finally {
                 size.isEnabled = true
@@ -59,12 +65,14 @@ internal fun PreferenceFragmentCompat.bindEmoteCache() {
             try {
                 assets.resize(EmoteCacheSize.read(size.value))
             } catch (_: IOException) {
+                displayed = null
                 usage.setSummary(R.string.emote_cache_error)
             }
             while (true) {
                 try {
                     update()
                 } catch (_: IOException) {
+                    displayed = null
                     usage.setSummary(R.string.emote_cache_error)
                 }
                 delay(1000)

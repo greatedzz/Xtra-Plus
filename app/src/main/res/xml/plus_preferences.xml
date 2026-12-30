@@ -7,6 +7,7 @@
 
     <ListPreference
         android:key="emote_cache_size"
+        app:singleLineTitle="false"
         android:title="@string/emote_cache_size"
         android:defaultValue="250"
         android:entries="@array/emote_cache_entries"
@@ -17,6 +18,7 @@
     <SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="chat_prefetch_emotes"
+        app:singleLineTitle="false"
         android:title="@string/chat_prefetch_emotes"
         android:summary="@string/chat_prefetch_emotes_summary"
         app:iconSpaceReserved="false" />
@@ -32,7 +34,6 @@
 
     <Preference
         android:key="emote_cache_usage"
-        android:title="@string/emote_cache_title"
         android:selectable="false"
         app:singleLineTitle="false"
         app:iconSpaceReserved="false" />

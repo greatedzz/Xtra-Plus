@@ -65,9 +65,10 @@ class EmoteAssetCacheTest {
                         return@use
                     }
                     val type = if ("error" in path) "text/html" else "image/png"
+                    val size = if ("/truncated/" in path) png.size * 2 else png.size
                     it.getOutputStream().apply {
                         write(("HTTP/1.1 200 OK\r\nCache-Control: no-store, no-cache\r\nPragma: no-cache\r\n" +
-                            "Content-Type: $type\r\nContent-Length: ${png.size}\r\nConnection: close\r\n\r\n").toByteArray())
+                            "Content-Type: $type\r\nContent-Length: $size\r\nConnection: close\r\n\r\n").toByteArray())
                         write(png)
                         flush()
                     }
@@ -118,6 +119,42 @@ class EmoteAssetCacheTest {
         assertEquals(EmoteAssetCache.Usage(0, EmoteCacheSize.COMPACT, 0, 0), cache.usage())
         assertTrue(cache.warm(request.url.toString()))
         assertEquals(2, requests.get())
+    }
+
+    @Test fun diskHitSurvivesFreshSessionWithoutMemoryOrRevalidation() = server { cache, base, requests, dir ->
+        val url = "$base/persistent/1x.png"
+        assertTrue(cache.warm(url))
+        cache.resize(EmoteCacheSize.EXTENDED)
+        val request = Request.Builder().url(url).header("Cache-Control", "no-cache").build()
+        cache.newCall(request).execute().use {
+            assertNull(it.networkResponse)
+            assertNotNull(it.cacheResponse)
+            assertTrue(it.body.bytes().isNotEmpty())
+        }
+        assertEquals(1, requests.get())
+        assertEquals(1L, cache.usage().hits)
+        assertEquals(1L, cache.usage().network)
+        assertEquals(0L, cache.loader.memoryCache!!.size)
+        cache.clear()
+        assertEquals(EmoteAssetCache.Usage(0, EmoteCacheSize.EXTENDED, 0, 0), cache.usage())
+        assertTrue(dir.listFiles().isNullOrEmpty())
+    }
+
+    @Test fun clearedCacheRejectsQueuedPrefetchFromPreviousSession() = server { cache, base, requests, dir ->
+        val oldEpoch = cache.epoch
+        cache.clear()
+        assertFalse(cache.warm("$base/stale/1x.png", oldEpoch))
+        assertEquals(0, requests.get())
+        assertTrue(dir.listFiles().isNullOrEmpty())
+        assertTrue(cache.warm("$base/current/1x.png"))
+        assertEquals(1, requests.get())
+    }
+
+    @Test fun truncatedTransfersNeverCountAsSuccessOrPoisonDisk() = server { cache, base, requests, _ ->
+        repeat(2) { assertFalse(cache.warm("$base/truncated/1x.png")) }
+        assertEquals(2, requests.get())
+        assertEquals(0L, cache.usage().network)
+        assertEquals(0L, cache.usage().hits)
     }
 
     @Test fun coilReadsPrefetchThenMemoryAndNewVersionDownloadsOnce() = server { cache, base, requests, _ ->
