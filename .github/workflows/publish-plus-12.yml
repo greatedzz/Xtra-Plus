@@ -1,0 +1,39 @@
+name: Publish verified Xtra+ plus.12 preview
+on:
+  push:
+    branches: [publish-plus-12]
+jobs:
+  publish:
+    if: github.repository == 'greatedzz/Xtra-Plus' && github.event.created && github.actor == 'greatedzz'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Verify the archived build and publish the preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: greatedzz/Xtra-Plus
+        run: |
+          set -euo pipefail
+          gh api repos/greatedzz/Xtra-Plus/actions/artifacts/18204834185/zip > build.zip
+          echo '6b1e0805c1c3fe7409ba326d853ae2e2f656780cd86958ddd5157e173afcd6d0  build.zip' | sha256sum -c
+          apk=Xtra-Plus-2.61.1-plus.12.apk
+          unzip -p build.zip Xtra-Plus-debug.apk > "$apk"
+          echo "0bcef736824100d1637cc0304b86d46103c63cd1eaf5cea248c2e0254982d14e  $apk" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat > notes.md <<'END'
+          **Тестовая версия для Android.** Скачайте файл **Xtra-Plus-2.61.1-plus.12.apk** в разделе Assets. Распаковывать APK не нужно.
+
+          ### Что изменилось
+          - Плеер заново подключается к событиям при пересоздании экрана.
+          - Добавлен запасной адрес для изображений Gifyu и сообщение о недоступном файле.
+          - Обновлены переводы настроек и эффектов чата.
+
+          ### Установка
+          Можно установить рядом с оригинальным Xtra. Это сборка [GitHub Actions № 19](https://github.com/greatedzz/Xtra-Plus/actions/runs/52664797928) с тестовой подписью. Подпись отличается от личной версии и может отличаться от других сборок. При несовпадении Android не позволит установить обновление поверх старого приложения. Удаление приложения стирает локальные настройки.
+
+          Пакет `com.github.greatedzz.xtraplus.debug` · код версии 132. Контрольная сумма APK находится в SHA256SUMS.txt.
+          END
+          gh release create v2.61.1-plus.12 --prerelease --target 036f47579d2f5b954779d9d1b6fd8de1f4ea82b2 --title 'Xtra+ 2.61.1-plus.12 · Превью, плеер и переводы' --notes-file notes.md "$apk" SHA256SUMS.txt
