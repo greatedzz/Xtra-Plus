@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="236" viewBox="0 0 900 236" role="img" aria-label="Обычный смайл, вращение и вращение с растяжением">
+<rect width="900" height="236" rx="26" fill="#1c1b24"/>
+<path stroke="#453654" stroke-width="2" d="M288 35v166M566 35v166"/>
+<defs><g id="cat" stroke-linejoin="round">
+<path fill="#ba93ff" d="M-46 2L-42-43Q-41-47-35-43L-14-31Q0-34 14-31L36-43Q42-46 42-38L46 2Q46 39 0 39T-46 2Z"/>
+<path fill="#7446a7" d="M-35-31l14 8-15 7M35-31l-14 8 15 7"/>
+<g fill="#21182f"><ellipse cx="-18" cy="-2" rx="6" ry="10"/><ellipse cx="18" cy="-2" rx="6" ry="10"/></g>
+<path d="M-11 13q6 8 11 0 6 8 11 0" fill="none" stroke="#21182f" stroke-width="4" stroke-linecap="round"/>
+<path d="M-34 14h6m56 0h6" stroke="#ffb5d5" stroke-width="6" stroke-linecap="round"/>
+</g></defs>
+<g transform="translate(144 91)"><use href="#cat"/></g>
+<g transform="translate(427 91)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3s" repeatCount="indefinite"/><use href="#cat"/></g></g>
+<g transform="translate(733 91) scale(2 1)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="3s" repeatCount="indefinite"/><use href="#cat"/></g></g>
+<g fill="#e1cffd" font-family="monospace" font-size="29" text-anchor="middle"><text x="144" y="200">Оригинал</text><text x="427" y="200">ffzSpin</text><text x="733" y="200">ffzSpin ffzW</text></g></svg>

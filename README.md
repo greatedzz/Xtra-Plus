@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="docs/launcher-check.png" width="128" height="128" alt="Значок Xtra+">
-
-# Xtra+
+<img src="docs/banner.jpg" width="100%" alt="Xtra+">
 
 **Twitch для Android с расширенным чатом**
 
@@ -12,6 +10,16 @@
 ![Тестовые сборки](https://img.shields.io/badge/канал-тестовый-7954C9?style=flat-square)
 [![AGPL-3.0](https://img.shields.io/badge/лицензия-AGPL--3.0-536174?style=flat-square)](LICENSE)
 
+</div>
+
+> **Пара слов от автора**
+>
+> Я рукожоп. Чтобы вы понимали мой уровень технической подготовки, на момент создания этого форка я ещё уточнял, можно ли всё это сделать с телефона. Оказалось, можно.
+>
+> Если вы ищете качественный, стабильный клиент, вам [сюда](https://github.com/crackededed/Xtra). Если вам тоже хочется, чтобы кот в чате крутился и был вдвое шире, кнопка чуть ниже.
+
+<div align="center">
+
 [![Скачать APK для Android](https://img.shields.io/badge/Скачать_APK-2.61.1--plus.12-7744DD?style=for-the-badge&logo=android&logoColor=white)](https://github.com/greatedzz/Xtra-Plus/releases/download/v2.61.1-plus.12/Xtra-Plus-2.61.1-plus.12.apk)
 
 [Все выпуски](https://github.com/greatedzz/Xtra-Plus/releases) · [Установка](#install) · [English](#english)
@@ -20,7 +28,9 @@
 
 ---
 
-Xtra+ — независимый форк [Xtra](https://github.com/crackededed/Xtra). Его основные отличия заметны в чате. Например, когда зритель присылает ссылку на смайл 7TV, смайл появляется прямо в сообщении. Нажми на него, чтобы открыть исходную страницу.
+Xtra+ — независимый форк [Xtra](https://github.com/crackededed/Xtra). Если в чат прислали ссылку на смайл 7TV, ты сразу увидишь сам смайл. Нажатие откроет его страницу.
+
+![Как сочетаются эффекты на примере кота](docs/effects.svg)
 
 ## Что добавлено
 
