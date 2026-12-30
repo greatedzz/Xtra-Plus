@@ -12,7 +12,9 @@
 ![Тестовые сборки](https://img.shields.io/badge/канал-тестовый-7954C9?style=flat-square)
 [![AGPL-3.0](https://img.shields.io/badge/лицензия-AGPL--3.0-536174?style=flat-square)](LICENSE)
 
-**[Сборки APK](https://github.com/greatedzz/Xtra-Plus/actions?query=branch%3Axtra-plus+is%3Asuccess)** · [Установка](#install) · [English](#english)
+[![Скачать APK для Android](https://img.shields.io/badge/Скачать_APK-2.61.1--plus.12-7744DD?style=for-the-badge&logo=android&logoColor=white)](https://github.com/greatedzz/Xtra-Plus/releases/download/v2.61.1-plus.12/Xtra-Plus-2.61.1-plus.12.apk)
+
+[Все выпуски](https://github.com/greatedzz/Xtra-Plus/releases) · [Установка](#install) · [English](#english)
 
 </div>
 
@@ -61,11 +63,13 @@ Xtra+ — независимый форк [Xtra](https://github.com/crackededed/
 
 ## Установка на Android
 
-Xtra+ можно установить рядом с оригинальным Xtra. Сборки доступны через GitHub Actions. Для скачивания войди в GitHub в браузере.
+Xtra+ можно установить рядом с оригинальным Xtra.
 
-1. Открой [успешные сборки Xtra+](https://github.com/greatedzz/Xtra-Plus/actions?query=branch%3Axtra-plus+is%3Asuccess) и выбери свежий запуск **Xtra+ APK**.
-2. Прокрути страницу до **Artifacts** и нажми **Xtra-Plus-debug**. GitHub хранит архив 14 дней.
-3. Распакуй ZIP в файловом менеджере и открой **Xtra-Plus-debug.apk**.
+1. [Скачай APK](https://github.com/greatedzz/Xtra-Plus/releases/download/v2.61.1-plus.12/Xtra-Plus-2.61.1-plus.12.apk) на телефон или открой [страницу выпуска](https://github.com/greatedzz/Xtra-Plus/releases/tag/v2.61.1-plus.12) и выбери файл с расширением `.apk` в разделе **Assets**.
+2. Открой скачанный файл в «Загрузках» и нажми **Установить**.
+3. Открой **Xtra+ → Настройки → Xtra+** и выбери параметры чата.
+
+Вход в GitHub и распаковка архива не нужны. [Контрольная сумма SHA-256](https://github.com/greatedzz/Xtra-Plus/releases/download/v2.61.1-plus.12/SHA256SUMS.txt)
 
 > [!IMPORTANT]
 > У тестовых сборок могут различаться подписи. Если Android отклоняет обновление, проверь источник предыдущего APK. Удаление установленной версии может стереть её настройки и данные.
@@ -93,7 +97,7 @@ APK появится в `app/build/outputs/apk/debug/app-debug.apk`. Идент�
 
 Xtra+ is an independent fork of [Xtra for Android](https://github.com/crackededed/Xtra) focused on Twitch chat. It adds inline image and GIF previews, searchable channel emotes, stackable effects, emote caching and custom mention sounds.
 
-[Open GitHub Actions](https://github.com/greatedzz/Xtra-Plus/actions?query=branch%3Axtra-plus+is%3Asuccess) while signed in. Choose a recent **Xtra+ APK** run, download **Xtra-Plus-debug** under **Artifacts**, extract the ZIP and open the APK. Test builds may use different signing keys.
+[Download the Android APK](https://github.com/greatedzz/Xtra-Plus/releases/download/v2.61.1-plus.12/Xtra-Plus-2.61.1-plus.12.apk) or [browse releases](https://github.com/greatedzz/Xtra-Plus/releases). Open the APK on your phone to install it alongside Xtra. Test builds may use different signing keys.
 
 ---
 
