@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
+import android.text.style.URLSpan
 import android.view.View
 import android.widget.ImageView
 import android.view.ContextThemeWrapper
@@ -18,6 +19,7 @@ import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.databinding.FragmentEmotesBinding
 import com.github.andreyasadchy.xtra.model.chat.ChatMessage
 import com.github.andreyasadchy.xtra.model.chat.Emote
+import com.github.andreyasadchy.xtra.model.chat.TwitchEmote
 import com.github.andreyasadchy.xtra.ui.chat.EffectOptions
 import com.github.andreyasadchy.xtra.ui.chat.EffectMenu
 import com.github.andreyasadchy.xtra.ui.chat.EmotesAdapter
@@ -40,13 +42,18 @@ class EmoteEffectsTest {
     private val items = listOf(Emote("First", source = Emote.CHANNEL_STV),
         Emote("Top", source = Emote.CHANNEL_STV, isOverlayEmote = true),
         Emote("Second", source = Emote.CHANNEL_BTTV))
-    private fun incoming(text: String): ChatAdapterUtils.MessageResult {
-        val message = ChatMessage(type = ChatMessage.USER_MESSAGE, userName = "Viewer", userLogin = "viewer", message = text)
+    private fun incoming(
+        text: String,
+        catalog: List<Emote> = items,
+        twitch: List<TwitchEmote> = emptyList(),
+        overlays: Boolean = true,
+    ): ChatAdapterUtils.MessageResult {
+        val message = ChatMessage(type = ChatMessage.USER_MESSAGE, userName = "Viewer", userLogin = "viewer", message = text, emotes = twitch)
         return ChatAdapterUtils.prepareChatMessage(message, context, TextView(context), false, null,
             2, "", "", "", "", "", null, false, Random(1), false, false, "0", false, false,
-            emptyList(), false, emptyList(), true, false, emptyMap(), emptyList(), true, false,
+            emptyList(), false, emptyList(), true, false, emptyMap(), emptyList(), overlays, false,
             null, null, null, hashMapOf(), hashMapOf(), false, { _, _ -> }, { _, _ -> }, true,
-            emptyList(), items, emptyList(), emptyList(), emptyList(), mutableMapOf(), mutableMapOf(),
+            emptyList(), catalog, emptyList(), emptyList(), emptyList(), mutableMapOf(), mutableMapOf(),
             mutableMapOf(), mutableMapOf())
     }
 
@@ -77,13 +84,123 @@ class EmoteEffectsTest {
         }
     }
 
+    @Test fun incomingPartyAndWidthAffectEachAnimatedEmoteInsteadOfAnimatingTheArrow() {
+        // BetterTTV also publishes the effect codes as ordinary global emote images.
+        val catalog = items + listOf("w!", "p!").map { Emote(it, source = Emote.GLOBAL_BTTV) }
+        val text = List(4) { "w! p! First текст" }.joinToString(" ")
+        val result = incoming(text, catalog)
+        assertEquals(4, result.images.size)
+        assertTrue(result.builder.toString().endsWith(List(4) { ". текст" }.joinToString(" ")))
+        for (image in result.images) {
+            assertEquals(listOf("w!", "p!"), image.effects)
+            assertTrue(image.isAnimated)
+            assertEquals(".", result.builder.substring(image.start, image.end))
+        }
+    }
+
+    @Test fun incomingPrefixesMatchSuffixesForEveryCodeEvenWithCatalogCollisions() {
+        val catalog = items + Effect.codes.keys.map { Emote(it, source = Emote.GLOBAL_BTTV) }
+        for (code in Effect.codes.keys) {
+            val prefix = incoming("слово $code First", catalog)
+            val suffix = incoming("слово First $code", catalog)
+            assertEquals(code, suffix.builder.toString(), prefix.builder.toString())
+            assertEquals(code, listOf(code), prefix.images.single().effects)
+        }
+        val between = incoming("First w! Second", catalog)
+        assertEquals(listOf(listOf("w!"), emptyList<String>()), between.images.map { it.effects })
+        assertEquals(1, incoming("w! текст", catalog).images.size)
+        assertTrue(incoming("+flip unknown w!").builder.toString().endsWith("+flip unknown w!"))
+    }
+
+    @Test fun everyOrderedPairWorksBeforeAfterAcrossAndBetweenEmotesAndLayers() {
+        val catalog = items + Effect.codes.keys.map { Emote(it, source = Emote.GLOBAL_BTTV) }
+        for (a in Effect.codes.keys) for (b in Effect.codes.keys) {
+            val text = "$a $b First | First   $a  $b | $a First $b | $a First $b Top | " +
+                "First Top $a $b | $a First $b Second | First $a Second $b | First $a $b Second"
+            val result = incoming(text, catalog)
+            val both = listOf(a, b)
+            val expected = List(5) { both } + listOf(listOf(a), listOf(b), listOf(a), listOf(b), both, emptyList())
+            assertEquals("$a $b", expected, result.images.map { it.effects })
+            assertTrue("$a $b", result.builder.toString().endsWith(". | . | . | . | . | . . | . . | . ."))
+            assertNotNull(result.images[3].overlayEmote)
+            assertNotNull(result.images[4].overlayEmote)
+            for (image in result.images) assertEquals(".", result.builder.substring(image.start, image.end))
+        }
+    }
+
+    @Test fun allOrderedTriplesKeepTheirOrderAndChainsAreBounded() {
+        val codes = Effect.codes.keys.toList()
+        for (a in codes) for (b in codes) for (c in codes) {
+            val words = listOf(a, b, c, "First")
+            val chain = Effect.incomingPrefix(words, 0)!!
+            assertEquals(words.take(3), chain.effects)
+            assertEquals(3, chain.target)
+            assertEquals(a.length + b.length + c.length + 3, chain.length)
+        }
+        val all = codes.joinToString(" ")
+        assertEquals(codes, incoming("$all First").images.single().effects)
+        val capped = incoming("First $all w! текст")
+        assertEquals(codes, capped.images.single().effects)
+        assertTrue(capped.builder.toString().endsWith(". w! текст"))
+        assertNull(Effect.incomingPrefix(codes + listOf("p!", "First"), 0))
+    }
+
+    @Test fun unknownWordsAndStandaloneCodesCannotStealEffects() {
+        for (barrier in listOf("слово", "@viewer", "+unknown", "w!,", "https://example.org/h!")) {
+            val row = incoming("First $barrier w! Second | p! $barrier First")
+            assertEquals(listOf(emptyList(), listOf("w!"), emptyList<String>()), row.images.map { it.effects })
+            assertTrue(row.builder.toString().endsWith(". $barrier . | p! $barrier ."))
+        }
+        val row = incoming("w! First   p!   Second h!   текст")
+        assertEquals(listOf(listOf("w!"), listOf("p!", "h!")), row.images.map { it.effects })
+        assertTrue(row.builder.toString().endsWith(".   .   текст"))
+    }
+
+    @Test fun extraSpacesBetweenLayersPreserveTheNextTagWithOverlaysOnOrOff() {
+        val text = "  p!   First   Top  w!   Top  h! слово   Kappa"
+        val start = text.indexOf("Kappa")
+        val tag = TwitchEmote(id = "25", begin = start, end = start + 4)
+        val stack = incoming(text, twitch = listOf(tag))
+        assertEquals(2, stack.images.size)
+        assertNotNull(stack.images.first().overlayEmote?.overlayEmote)
+        assertEquals(listOf("p!", "w!", "h!"), stack.images.first().effects)
+        assertTrue(stack.builder.toString().endsWith("  . слово   ."))
+        val separate = incoming(text, twitch = listOf(tag), overlays = false)
+        assertEquals(4, separate.images.size)
+        assertTrue(separate.images.all { it.overlayEmote == null })
+        assertTrue(separate.images.last().url1x!!.contains("/25/"))
+    }
+
+    @Test fun incomingChainsPreserveLinksTwitchOffsetsAndOriginalMessage() {
+        val url = "https://example.org/a?w=1"
+        val text = "😀 w!  p!   First Top h! слово +spin Kappa $url Kappa"
+        fun tagged(offset: Int): TwitchEmote {
+            val start = text.codePointCount(0, offset)
+            return TwitchEmote(id = "25", begin = start, end = start + 4)
+        }
+        val tags = listOf(tagged(text.indexOf("Kappa")), tagged(text.lastIndexOf("Kappa")))
+        val result = incoming(text, twitch = tags)
+        assertTrue(result.builder.toString().endsWith("😀 . слово . $url ."))
+        assertEquals(listOf(listOf("w!", "p!", "h!"), listOf("+spin"), emptyList<String>()),
+            result.images.map { it.effects })
+        assertNotNull(result.images.first().overlayEmote)
+        assertTrue(result.images.last().url1x!!.contains("/25/"))
+        assertEquals(tagged(text.indexOf("Kappa")).begin, tags.first().begin)
+        for (image in result.images) assertEquals(".", result.builder.substring(image.start, image.end))
+        with(result.builder) {
+            val link = getSpans(0, length, URLSpan::class.java).single()
+            assertEquals(url, link.url)
+            assertEquals(url, substring(getSpanStart(link), getSpanEnd(link)))
+        }
+    }
+
     @Test fun overlayAndUnknownTokensKeepCorrectRangesAndOrder() {
         val result = incoming("w! First Top s! ffzW +spin hello +flip Second ffzX +unknown")
         assertEquals(2, result.images.size)
         assertNotNull(result.images.first().overlayEmote)
-        assertEquals(listOf("s!", "ffzW", "+spin"), result.images.first().effects)
-        assertEquals(listOf("ffzX"), result.images.last().effects)
-        assertTrue(result.builder.toString().endsWith("w! . hello +flip . +unknown"))
+        assertEquals(listOf("w!", "s!", "ffzW", "+spin"), result.images.first().effects)
+        assertEquals(listOf("+flip", "ffzX"), result.images.last().effects)
+        assertTrue(result.builder.toString().endsWith(". hello . +unknown"))
         for (image in result.images) assertEquals(".", result.builder.substring(image.start, image.end))
     }
 

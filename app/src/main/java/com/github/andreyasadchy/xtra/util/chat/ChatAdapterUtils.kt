@@ -505,15 +505,50 @@ object ChatAdapterUtils {
                     }
                 }
             } else null
-            for (value in split) {
-                if (previousImage != null && value in Effect.codes) {
-                    // The base and its zero-width overlays share a single span. Only strip
-                    // a recognized code immediately following that span or its chain.
-                    val base = images.last()
-                    if (base.effects.size < Effect.codes.size) {
+            fun findEmote(name: String) = personalEmotes?.find { it.name == name }
+                ?: synchronized(thirdPartyEmotes) { thirdPartyEmotes.find { it.name == name } }
+
+            fun removeFromDisplay(start: Int, length: Int) {
+                builder.delete(start, start + length)
+                twitchEmotes?.forEach { it.begin -= length; it.end -= length }
+            }
+
+            var prefixedBase: Image? = null
+            var index = 0
+            while (index < split.size) {
+                var value = split[index++]
+                if (value.isEmpty()) {
+                    // Preserve spaces in text but let a following modifier or overlay join its base.
+                    builderIndex++
+                    continue
+                }
+                var prefix: Effect.Prefix? = null
+                var target: Emote? = null
+                if (value in Effect.codes) {
+                    val base = if (previousImage != null) images.last() else null
+                    // Prefer a suffix between emotes, except for consecutive prefix groups
+                    // ("w! A p! B"). An enabled overlay always stays with its base.
+                    if (base == null || base === prefixedBase) {
+                        val chain = Effect.incomingPrefix(split, index - 1)
+                        if (chain != null) {
+                            val name = split[chain.target]
+                            val candidate = findEmote(name)
+                            val position = builderIndex - startIndex + chain.length
+                            val known = candidate != null || twitchEmotes?.firstOrNull()?.begin == position
+                            val overlay = base != null && enableOverlayEmotes && candidate?.isOverlayEmote == true
+                            if (known && !overlay) {
+                                prefix = chain
+                                target = candidate
+                                removeFromDisplay(builderIndex, chain.length)
+                                value = name
+                                index = chain.target + 1
+                            }
+                        }
+                    }
+                    if (prefix == null && base != null && base.effects.size < Effect.codes.size) {
                         base.effects = base.effects + value
-                        builder.delete(builderIndex - 1, builderIndex + value.length)
-                        twitchEmotes?.forEach { it.begin -= value.length + 1; it.end -= value.length + 1 }
+                        removeFromDisplay(base.end, builderIndex + value.length - base.end)
+                        builderIndex = base.end + 1
                         continue
                     }
                 }
@@ -565,14 +600,11 @@ object ChatAdapterUtils {
                         }
                     }
                 }
-                val emote = personalEmotes?.find {
-                    it.name == value
-                } ?: synchronized(thirdPartyEmotes) {
-                    thirdPartyEmotes.find { it.name == value }
-                }
+                val emote = target ?: findEmote(value)
                 if (emote != null) {
                     if (emote.isOverlayEmote && enableOverlayEmotes && previousImage != null) {
-                        builder.replace(builderIndex - 1, builderIndex + value.length, "")
+                        removeFromDisplay(previousImage.end, builderIndex + value.length - previousImage.end)
+                        builderIndex = previousImage.end + 1
                         val image = Image(
                             localData = emote.localData?.let { getLocalEmoteData(emote.name!!, it, savedLocalEmotes, chatUrl, getEmoteBytes) },
                             url1x = emote.url1x,
@@ -586,13 +618,6 @@ object ChatAdapterUtils {
                             start = previousImage.start,
                             end = previousImage.end
                         )
-                        if (!twitchEmotes.isNullOrEmpty()) {
-                            val removed = value.length + 1
-                            twitchEmotes.forEach {
-                                it.begin -= removed
-                                it.end -= removed
-                            }
-                        }
                         previousImage.overlayEmote = image
                         previousImage = image
                         continue
@@ -621,6 +646,10 @@ object ChatAdapterUtils {
                             start = builderIndex,
                             end = builderIndex + 1
                         )
+                        if (prefix != null) {
+                            image.effects = prefix.effects
+                            prefixedBase = image
+                        }
                         images.add(image)
                         if (!twitchEmotes.isNullOrEmpty()) {
                             val removed = value.length - 1
@@ -683,6 +712,10 @@ object ChatAdapterUtils {
                         start = builderIndex,
                         end = builderIndex + 1
                     )
+                    if (prefix != null) {
+                        image.effects = prefix.effects
+                        prefixedBase = image
+                    }
                     images.add(image)
                     if (twitchEmotes.isNotEmpty()) {
                         val removed = value.length - 1

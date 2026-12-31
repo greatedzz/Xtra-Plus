@@ -56,6 +56,25 @@ internal enum class Effect(vararg val tokens: String) {
             return Chain(names.first(), start, words[end - 1].range.last + 1, active, rewrite, names)
         }
 
+        /** Scan ahead without editing the message. The caller must confirm a real target
+         * before consuming anything, since BTTV and FFZ also publish these names as images. */
+        fun incomingPrefix(words: List<String>, start: Int): Prefix? {
+            var next = start
+            var length = 0
+            val active = mutableListOf<String>()
+            while (next < words.size) {
+                val word = words[next]
+                if (word.isNotEmpty()) {
+                    if (word !in codes) return if (active.isEmpty()) null else Prefix(next, length, active)
+                    if (active.size == codes.size) break
+                    active.add(word)
+                }
+                length += word.length + 1
+                next++
+            }
+            return null
+        }
+
         // Only move standalone prefix codes next to a known emote. Suffixes belong
         // to the preceding emote, even when another emote immediately follows.
         fun outgoing(text: String, catalog: EmoteCatalog): String {
@@ -92,6 +111,8 @@ internal enum class Effect(vararg val tokens: String) {
             return Chain("", active.first().range.first, active.last().range.last + 1, active.map { it.value })
         }
     }
+
+    class Prefix(val target: Int, val length: Int, val effects: List<String>)
 
     class Chain(
         val name: String,
