@@ -128,6 +128,39 @@ class PreviewRenderTest : LifecycleOwner {
         }
     }
 
+    @Test fun expiredDiscordAttachmentRestoresOriginalClickableTextAndAcceptsRenewedSignature() {
+        val requests = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val client = previewClient().addInterceptor { chain ->
+            val request = chain.request()
+            requests.add(request.url.toString())
+            val code = request.url.queryParameter("ex")!!.toInt()
+            Response.Builder().request(request).protocol(Protocol.HTTP_2).code(code).message("test")
+                .body(PreviewFixtures.samples[1].toResponseBody()).build()
+        }.build()
+        val store = PreviewDownloads(client)
+        for (host in PreviewFixtures.discordHosts) {
+            for (code in listOf(403, 404, 200)) {
+                val url = "https://$host/attachments/1/2/My%20file.PnG?ex=$code&is=cd&hm=a%2Bb%3D&format=webp&width=800&height=600"
+                val row = Row(store, url, "0", true, 4)
+                await { !row.preview.busy }
+                assertEquals(url, requests.remove())
+                val expected = if (code == 200) 1 else 0
+                assertEquals(expected, row.preview.readyCount)
+                for (text in listOf(row.text, row.view.text as Spanned)) {
+                    assertEquals("Viewer4: $url", text.toString())
+                    assertEquals(url, text.getSpans(0, text.length, URLSpan::class.java).single().url)
+                    assertEquals(expected, text.getSpans(0, text.length, ReplacementSpan::class.java).size)
+                }
+                row.preview.onViewDetachedFromWindow(row.view)
+                row.preview.onViewAttachedToWindow(row.view)
+                row.preview.onPreDraw()
+                if (code != 200) assertFalse(row.preview.busy)
+                row.preview.clear()
+            }
+        }
+        assertTrue(requests.isEmpty())
+    }
+
     @Test fun mediumFitsWholeFourByThreeImageInsideBothBounds() {
         val prefs = RuntimeEnvironment.getApplication().prefs()
         prefs.edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
@@ -172,9 +205,15 @@ class PreviewRenderTest : LifecycleOwner {
             val mode = (wave / 12).toString()
             val animate = wave % 12 < 6
             val rows = PreviewFixtures.hosts.mapIndexed { i, host ->
-                val format = (i + wave) % formats.size
+                val discord = host in PreviewFixtures.discordHosts
+                val format = (i + wave) % (if (discord) 5 else formats.size)
                 val id = (wave * 100 + i + 1).toString(16).padStart(24, '0')
                 val path = when {
+                    discord -> when (format) {
+                        3 -> "attachments/1/2/$id.jpeg?format=webp"
+                        4 -> "attachments/1/2/$id.gif?format=webp"
+                        else -> "attachments/1/2/$id.${formats[format]}"
+                    }
                     host == "static-cdn.jtvnw.net" -> "emoticons/v2/$id"
                     host.startsWith("cdn.") -> "emote/$id/3x.webp"
                     "gifyu." in host -> "images/$id.${formats[format]}"

@@ -29,7 +29,7 @@ class PreviewLinkTest {
 
     @Test fun exactHostsAndOptionalExtension() {
         for (host in listOf("tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co",
-            "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com",
+            "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe",
             "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
             "media.giphy.com", "media12.giphy.com", "media.tenor.com", "media2.tenor.com")) {
             val value = "https://$host/test?x=a%20b"
@@ -37,6 +37,40 @@ class PreviewLinkTest {
         }
         assertNotNull(PreviewLink.parse("HTTPS://I.IMGUR.COM:443/x.jpg"))
         assertTrue(PreviewLink.parse("https://cdn.7tv.app/emote/$id/3x.webp")!!.emote)
+    }
+
+    @Test fun discordAttachmentUsesOnlyPathAndPreservesSignedQuery() {
+        val query = "?ex=1234abcd&is=abc12345&hm=a%2Bb%2Fc%3D&format=webp&width=800&height=600&x=a+b&x="
+        for (host in PreviewFixtures.discordHosts) {
+            for (ext in listOf("png", "jpg", "jpeg", "gif", "PnG", "JPG", "JpEg", "GIF")) {
+                val url = "https://$host/attachments/123/456/a%20file.v2.$ext$query"
+                assertEquals(listOf(url), PreviewLink.parse(url)?.sources)
+                assertEquals(url, PreviewLink.direct(url))
+                assertTrue(PreviewLink.trackSend("viewer $url", null))
+            }
+        }
+        assertNotNull(PreviewLink.parse("https://cdn.discordapp.com/embed/avatars/0.png"))
+        assertNotNull(PreviewLink.parse("https://MEDIA.DISCORDAPP.NET:443/attachments/1/2/photo.jpg"))
+    }
+
+    @Test fun discordRejectsNonImagesAndMisleadingQueryBeforeNetwork() = runBlocking {
+        val (store, calls) = downloads { _, _ -> }
+        for (host in PreviewFixtures.discordHosts) {
+            for (file in listOf("clip.mp4", "clip.MOV", "clip.webm", "text.pdf", "img.webp", "img.avif",
+                "a.gif.exe", "file", ".png", "img.jpg/", "img.png;v=2", "file%2egif", "dir.jpg/file")) {
+                val url = "https://$host/attachments/1/2/$file?format=png&name=b.gif#test.jpg"
+                assertNull(PreviewLink.parse(url))
+                assertNull(store.get(url))
+            }
+        }
+        for (base in listOf("http://discordapp.com", "https://discordapp.com.evil.example",
+            "https://u@media.discordapp.net", "https://discordapp.com:444", "https://evil.discordapp.net")) {
+            assertNull(store.get("$base/attachments/123/456/photo.png"))
+        }
+        for (path in listOf("channels/1", "attachments/../admin", "attachments/%2e%2E/admin", "attachments-other")) {
+            assertNull(store.get("https://media.discordapp.net/$path/file.jpg"))
+        }
+        assertEquals(0, calls.get())
     }
 
     @Test fun normalizePagesAndKeepFallbackOrder() {

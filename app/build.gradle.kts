@@ -19,14 +19,14 @@ android {
         applicationId = "com.github.greatedzz.xtraplus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 134
+        versionCode = 135
         versionName = "2.61.1"
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-plus.14"
+            versionNameSuffix = "-plus.15"
             // Disable debugger access and Xtra's verbose HTTP logging on test phones.
             isDebuggable = false
             // AGP creates a local debug key. Never sign with the public upstream key.

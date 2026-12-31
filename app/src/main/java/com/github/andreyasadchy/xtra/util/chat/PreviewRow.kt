@@ -145,21 +145,34 @@ internal class PreviewRow @JvmOverloads constructor(
             val preset = if (link.emote) null else ChatImageSize.read(view.context)
             val height = preset?.heightPx(view.resources.displayMetrics.density, gifSize)
                 ?: emoteSize.coerceAtLeast(1) * (if (link.sevenTV) 3 else 1)
-            val preview = PreviewSpan(view, store, link, preset, height, library, animate)
+            val preview = PreviewSpan(view, store, link, preset, height, library, animate, ::restoreLink)
             // Preserve the URLSpan and all original offsets, including adjacent Twitch emotes.
             text.setSpan(preview, start, end, SPAN_EXCLUSIVE_EXCLUSIVE)
             spans.add(preview)
         }
         if (spans.isNotEmpty()) {
-            if (view is ChatMessageTextView) {
-                val inline = spans.filter { it.preset == ChatImageSize.MEDIUM }.sortedBy(text::getSpanStart)
-                if (inline.isNotEmpty()) view.inlineMedia = InlineMediaLayout(text, inline, ChatImageSize.MEDIUM)
-            }
+            updateInlineLayout(text)
             // TextView's automatic Linkify pass would replace URLSpans and truncate fragments.
             view.autoLinkMask = 0
             view.addOnAttachStateChangeListener(this)
             if (view.isAttachedToWindow) onViewAttachedToWindow(view)
         }
+    }
+
+    private fun updateInlineLayout(text: SpannableStringBuilder) {
+        if (view !is ChatMessageTextView) return
+        val inline = spans.filter { it.preset == ChatImageSize.MEDIUM && text.getSpanStart(it) >= 0 }
+            .sortedBy(text::getSpanStart)
+        view.inlineMedia = if (inline.isEmpty()) null else InlineMediaLayout(text, inline, ChatImageSize.MEDIUM)
+    }
+
+    private fun restoreLink(span: PreviewSpan) {
+        val text = current ?: return
+        if (text.getSpanStart(span) < 0) return // The holder may already belong to a different message.
+        text.removeSpan(span)
+        updateInlineLayout(text)
+        // TextView copies the spans. Rebind so the original URLSpan wraps at normal text height.
+        view.text = text
     }
 
     override fun onViewAttachedToWindow(v: View) {
@@ -190,7 +203,7 @@ internal class PreviewRow @JvmOverloads constructor(
     }
 }
 
-// Keep fixed line metrics, even on failure. Only repaint the view when a frame arrives.
+// Successful downloads only repaint the view. Failed Discord attachments revert to ordinary text.
 private class PreviewSpan(
     private val view: TextView,
     private val store: PreviewDownloads,
@@ -198,12 +211,14 @@ private class PreviewSpan(
     val preset: ChatImageSize?,
     private val height: Int,
     private val library: String?,
-    private val animate: Boolean
+    private val animate: Boolean,
+    private val restoreLink: (PreviewSpan) -> Unit
 ) : ReplacementSpan(), Drawable.Callback, InlineMediaLayout.InlinePreview {
     override var inlineWidth: Int? = null
     private var width = if (link.emote) height else height * 2
     private var image: Drawable? = null
     private var loading = false
+    private var restored = false
     private var poster: Drawable? = null
     private var unavailable = false
     private var progressLabel: String? = null
@@ -254,7 +269,7 @@ private class PreviewSpan(
     }
 
     fun load() {
-        if (job != null) return
+        if (job != null || restored) return
         job = view.findViewTreeLifecycleOwner()?.lifecycleScope?.launch {
             loading = true
             view.invalidate()
@@ -298,7 +313,12 @@ private class PreviewSpan(
                     poster = null
                     progressLabel = null
                     loading = false
-                    view.invalidate()
+                    if (image == null && link.discord) {
+                        restored = true
+                        restoreLink(this@PreviewSpan)
+                    } else {
+                        view.invalidate()
+                    }
                 }
             }
         }

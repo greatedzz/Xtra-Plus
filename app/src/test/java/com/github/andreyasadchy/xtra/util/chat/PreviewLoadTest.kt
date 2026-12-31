@@ -19,9 +19,10 @@ class PreviewLoadTest {
         val sources = listOf(
             "media.giphy.com", "media2.tenor.com", "tubbo.lol", "kappalol.fun", "iili.io",
             "i.imgur.com", "i.ibb.co", "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe",
-            "cdn.discordapp.com", "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net",
+            "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net",
             "cdn.frankerfacez.com"
         ).mapIndexed { i, host -> "https://$host/$i" } +
+            PreviewFixtures.discordHosts.map { "https://$it/attachments/123/456/sample.png?ex=ab&is=cd&hm=ef" } +
             "https://7tv.app/emotes/01FHPDFPMG000DWASEV07BSCYM"
 
         val requests = ConcurrentHashMap<String, AtomicInteger>()
@@ -92,6 +93,7 @@ class PreviewLoadTest {
                 val urls = hosts.mapIndexed { i, host ->
                     val id = (if (failed) "faded" else "face") + (wave * hosts.size + i).toString(16)
                     val path = when {
+                        host in PreviewFixtures.discordHosts -> "attachments/1/2/$id.gif?ex=a&is=b&hm=c"
                         host.endsWith(".giphy.com") -> "media/v1.test/$id/giphy.gif"
                         host.startsWith("cdn.") -> "emote/$id/3x.webp"
                         "gifyu." in host -> "images/$id.gif"
@@ -117,11 +119,12 @@ class PreviewLoadTest {
 }
 
 internal object PreviewFixtures {
+    val discordHosts = listOf("discordapp.com", "media.discordapp.net", "cdn.discordapp.com")
     val hosts = listOf("media.giphy.com", "media2.giphy.com", "media.tenor.com", "media1.tenor.com",
             "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co", "i.postimg.cc",
             "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com", "static-cdn.jtvnw.net",
             "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
-            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io", "s13.gifyu.com", "i.gifyu.com")
+            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io", "s13.gifyu.com", "i.gifyu.com", "discordapp.com", "media.discordapp.net")
     // Tiny local FFmpeg test patterns, including two-frame GIF and WebP.
     val samples = PreviewFixtures::class.java.getResourceAsStream("/preview-fixtures.txt")!!.bufferedReader().useLines { lines ->
             lines.map { java.util.Base64.getDecoder().decode(it.substringAfter(' ')) }.toList()
