@@ -93,4 +93,9 @@
         <item>Ampliada · 500 MB</item>
         <item>Màssima · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Unu moderadore t’at postu in silèntziu pro %1$d s.</string>
+    <string name="plus_banned_event">Unu moderadore t’at bogadu pro semper dae custa tzarra.</string>
+    <string name="plus_timeout_left">Ses in silèntziu. Restant %1$d s.</string>
+    <string name="plus_banned_send">T’ant bogadu pro semper dae custa tzarra e non podes imbiare messàgios.</string>
+    <string name="plus_timeout_unknown">Ses in silèntziu. Twitch no at indicadu su tempus chi restat.</string>
 </resources>

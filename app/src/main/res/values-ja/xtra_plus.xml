@@ -93,4 +93,9 @@
         <item>拡張 · 500 MB</item>
         <item>最大 · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">モデレーターにより%1$d秒間タイムアウトされました。</string>
+    <string name="plus_banned_event">モデレーターによりこのチャットから永久にBANされました。</string>
+    <string name="plus_timeout_left">タイムアウト中です。残り%1$d秒です。</string>
+    <string name="plus_banned_send">このチャットから永久にBANされているため、メッセージを送信できません。</string>
+    <string name="plus_timeout_unknown">タイムアウト中です。Twitchから残り時間の通知はありません。</string>
 </resources>

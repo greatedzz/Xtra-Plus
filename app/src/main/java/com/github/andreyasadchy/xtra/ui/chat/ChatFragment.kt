@@ -257,12 +257,15 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                                 }
                             }
                         }
-                        sendStatus.setOnClickListener { viewModel.sendFeedback.value = null }
+                        sendStatus.setOnClickListener { viewModel.notices.dismiss() }
                         viewLifecycleOwner.lifecycleScope.launch {
                             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                                viewModel.sendFeedback.collect { code ->
-                                    sendStatus.isVisible = code != null
-                                    if (code != null) sendStatus.setText(code)
+                                viewModel.notices.status.collect { status ->
+                                    sendStatus.isVisible = status != null
+                                    if (status != null) {
+                                        sendStatus.text = status.seconds?.let { getString(status.text, it) }
+                                            ?: getString(status.text)
+                                    }
                                 }
                             }
                         }
@@ -995,6 +998,9 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
             val draft = editText.text.toString().trim()
             val text = repeatText ?: Effect.outgoing(draft, viewModel.menuCatalog.value)
             if (text.isEmpty() || !send.isEnabled) return false
+            // Check before clearing the draft, reply target or keyboard. Keep local commands available.
+            val chatText = replyId != null || !text.startsWith("/") || text.startsWith("/me ", true)
+            if (chatText && viewModel.notices.session?.restricted() == true) return false
             val track = PreviewLink.trackSend(text, replyId)
             (requireContext().getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).hideSoftInputFromWindow(editText.windowToken, 0)
             editText.clearFocus()
@@ -1266,7 +1272,13 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        viewModel.notices.setVisible(true)
+    }
+
     override fun onStop() {
+        viewModel.notices.setVisible(false)
         super.onStop()
         if (!requireArguments().getBoolean(KEY_IS_LIVE) || !requireContext().prefs().getBoolean(C.PLAYER_KEEP_CHAT_OPEN, false)) {
             viewModel.stopLiveChat()
@@ -1275,6 +1287,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
     }
 
     override fun onDestroyView() {
+        viewModel.notices.setVisible(false)
         super.onDestroyView()
         _binding = null
     }

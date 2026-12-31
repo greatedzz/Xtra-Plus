@@ -13,4 +13,9 @@
     <string name="plus_integrity">Twitch не подтвердил проверку клиента.</string>
     <string name="plus_too_long">Сообщение слишком длинное. Сократите его.</string>
     <string name="plus_offline">Нет соединения с чатом. Проверьте подключение.</string>
+    <string name="plus_timeout_event">Модератор отстранил вас от чата на %1$d сек.</string>
+    <string name="plus_banned_event">Вы навсегда забанены в этом чате модератором.</string>
+    <string name="plus_timeout_left">Вы отстранены от чата. Осталось: %1$d сек.</string>
+    <string name="plus_banned_send">Вы навсегда забанены в этом чате и не можете отправлять сообщения.</string>
+    <string name="plus_timeout_unknown">Вы отстранены от чата. Twitch не указал, сколько времени осталось.</string>
 </resources>

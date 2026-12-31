@@ -93,4 +93,9 @@
         <item>擴充 · 500 MB</item>
         <item>最大 · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">管理員已將你禁言 %1$d 秒。</string>
+    <string name="plus_banned_event">管理員已永久禁止你在此聊天室發言。</string>
+    <string name="plus_timeout_left">你已被禁言，還剩 %1$d 秒。</string>
+    <string name="plus_banned_send">你已被永久禁言，無法在此聊天室傳送訊息。</string>
+    <string name="plus_timeout_unknown">你已被禁言。Twitch 未提供剩餘時間。</string>
 </resources>

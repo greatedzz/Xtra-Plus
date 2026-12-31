@@ -93,4 +93,9 @@
         <item>Étendu · 500 Mo</item>
         <item>Maximum · 1 Go</item>
     </string-array>
+    <string name="plus_timeout_event">Un modérateur vous a exclu du chat pendant %1$d s.</string>
+    <string name="plus_banned_event">Un modérateur vous a banni définitivement de ce chat.</string>
+    <string name="plus_timeout_left">Vous êtes temporairement exclu du chat. Il reste %1$d s.</string>
+    <string name="plus_banned_send">Vous êtes banni définitivement de ce chat et ne pouvez pas envoyer de messages.</string>
+    <string name="plus_timeout_unknown">Vous êtes temporairement exclu du chat. Twitch n’a pas indiqué le temps restant.</string>
 </resources>

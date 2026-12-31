@@ -93,4 +93,9 @@
         <item>موسّع · 500 MB</item>
         <item>أقصى · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">منعك مشرف من الدردشة لمدة %1$d ث.</string>
+    <string name="plus_banned_event">حظرك مشرف نهائيًا من هذه الدردشة.</string>
+    <string name="plus_timeout_left">أنت ممنوع مؤقتًا من الدردشة. المتبقي: %1$d ث.</string>
+    <string name="plus_banned_send">أنت محظور نهائيًا من هذه الدردشة ولا يمكنك إرسال رسائل.</string>
+    <string name="plus_timeout_unknown">أنت ممنوع مؤقتًا من الدردشة. لم يحدد Twitch الوقت المتبقي.</string>
 </resources>

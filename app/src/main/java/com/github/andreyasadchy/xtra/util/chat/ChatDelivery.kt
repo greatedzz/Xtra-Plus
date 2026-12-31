@@ -10,7 +10,7 @@ import kotlinx.serialization.json.contentOrNull
 
 /** A successful HTTP exchange does not imply that Twitch published the message. */
 internal enum class ChatDelivery {
-    ACCEPTED, WRITTEN, UNCONFIRMED, REJECTED, DUPLICATE, LINKS, MODERATION,
+    ACCEPTED, WRITTEN, UNCONFIRMED, REJECTED, DUPLICATE, BANNED, TIMED_OUT, LINKS, MODERATION,
     RATE_LIMIT, CHAT_RULES, AUTH, INTEGRITY, TOO_LONG, OFFLINE;
 
     val submitted get() = this == ACCEPTED || this == WRITTEN
@@ -30,6 +30,8 @@ internal enum class ChatDelivery {
                 "unauthorized" in text || "oauth" in text || "authentication" in text ||
                         "missing scope" in text || "login" in text -> AUTH
                 "duplicate" in text || "identical" in text -> DUPLICATE
+                "msg_banned" in text -> BANNED
+                "msg_timedout" in text -> TIMED_OUT
                 "link" in text || "url" in text -> LINKS
                 "automod" in text || "held_for" in text || "msg_rejected" in text -> MODERATION
                 "ratelimit" in text || "rate_limit" in text || "rate limit" in text ||

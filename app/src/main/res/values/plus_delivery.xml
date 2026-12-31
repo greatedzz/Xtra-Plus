@@ -13,4 +13,9 @@
     <string name="plus_integrity">Twitch could not verify the client.</string>
     <string name="plus_too_long">Message too long. Shorten it before sending.</string>
     <string name="plus_offline">Chat disconnected. Check your connection.</string>
+    <string name="plus_timeout_event">A moderator timed you out for %1$d seconds.</string>
+    <string name="plus_banned_event">A moderator permanently banned you from this chat.</string>
+    <string name="plus_timeout_left">You are timed out. Seconds left: %1$d.</string>
+    <string name="plus_banned_send">You are permanently banned from this chat and cannot send messages.</string>
+    <string name="plus_timeout_unknown">You are timed out. Twitch did not specify the remaining time.</string>
 </resources>

@@ -93,4 +93,9 @@
         <item>Estesa · 500 MB</item>
         <item>Massima · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Un moderatore ti ha silenziato per %1$d s.</string>
+    <string name="plus_banned_event">Un moderatore ti ha escluso definitivamente da questa chat.</string>
+    <string name="plus_timeout_left">Sei in pausa forzata. Restano %1$d s.</string>
+    <string name="plus_banned_send">Sei stato escluso definitivamente da questa chat e non puoi inviare messaggi.</string>
+    <string name="plus_timeout_unknown">Sei in pausa forzata. Twitch non ha indicato il tempo rimasto.</string>
 </resources>

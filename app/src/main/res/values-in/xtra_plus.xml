@@ -93,4 +93,9 @@
         <item>Diperluas · 500 MB</item>
         <item>Maksimum · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Moderator membisukan Anda selama %1$d detik.</string>
+    <string name="plus_banned_event">Moderator memblokir Anda secara permanen dari obrolan ini.</string>
+    <string name="plus_timeout_left">Anda dibisukan. Tersisa %1$d detik.</string>
+    <string name="plus_banned_send">Anda diblokir secara permanen dari obrolan ini dan tidak dapat mengirim pesan.</string>
+    <string name="plus_timeout_unknown">Anda dibisukan. Twitch tidak memberikan informasi sisa waktu.</string>
 </resources>

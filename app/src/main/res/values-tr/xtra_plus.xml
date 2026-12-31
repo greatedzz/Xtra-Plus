@@ -93,4 +93,9 @@
         <item>Genişletilmiş · 500 MB</item>
         <item>En yüksek · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Bir moderatör seni %1$d saniyeliğine susturdu.</string>
+    <string name="plus_banned_event">Bir moderatör seni bu sohbetten kalıcı olarak yasakladı.</string>
+    <string name="plus_timeout_left">Susturuldun. Kalan süre: %1$d sn.</string>
+    <string name="plus_banned_send">Bu sohbetten kalıcı olarak yasaklandığın için mesaj gönderemezsin.</string>
+    <string name="plus_timeout_unknown">Susturuldun. Twitch kalan süreyi belirtmedi.</string>
 </resources>

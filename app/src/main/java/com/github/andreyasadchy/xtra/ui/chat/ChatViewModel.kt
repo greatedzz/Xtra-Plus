@@ -2,6 +2,7 @@ package com.github.andreyasadchy.xtra.ui.chat
 
 import com.github.andreyasadchy.xtra.util.Diagnostics
 import com.github.andreyasadchy.xtra.util.chat.ChatDelivery
+import com.github.andreyasadchy.xtra.util.chat.ChatNotices
 import com.github.andreyasadchy.xtra.util.chat.PreviewLink
 import com.github.andreyasadchy.xtra.util.chat.EmoteCatalog
 import com.github.andreyasadchy.xtra.util.chat.EmoteSet
@@ -63,6 +64,7 @@ import com.github.andreyasadchy.xtra.util.chat.STVEventApiWebSocket
 import com.github.andreyasadchy.xtra.util.prefs
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.delay
@@ -571,6 +573,7 @@ class ChatViewModel(
                         val list = mutableListOf<ChatMessage>()
                         playerRepository.loadRecentMessages(networkLibrary, recentMessagesUrl, channelLogin, applicationContext.prefs().getInt(C.CHAT_RECENT_LIMIT, 100).toString()).messages.forEach { message ->
                             val ircMessage = ChatUtils.parseIRCMessage(message)
+                            if (notices.session?.isPersonal(ircMessage) == true) return@forEach
                             when (ircMessage.command) {
                                 "PRIVMSG" -> ChatUtils.parseChatMessage(ircMessage)
                                 "USERNOTICE" -> {
@@ -715,28 +718,29 @@ class ChatViewModel(
         val showClearChat = applicationContext.prefs().getBoolean(C.CHAT_SHOW_CLEAR_CHAT, true)
         val nameDisplay = applicationContext.prefs().getString(C.UI_NAME_DISPLAY, "0")
         val useApiChatMessages = applicationContext.prefs().getBoolean(C.DEBUG_API_CHAT_MESSAGES, true)
+        val session = notices.join(channelLogin, accountLogin.takeIf { isLoggedIn }, accountId.takeIf { isLoggedIn })
         val showWebSocketDebugInfo = applicationContext.prefs().getBoolean(C.DEBUG_WEBSOCKET_INFO, false)
         if (applicationContext.prefs().getBoolean(C.DEBUG_EVENT_SUB_CHAT, false) && !helixHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
-            eventSub = EventSubWebSocket(EventSubListener(helixHeaders, channelLogin, showUserNotice, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
+            eventSub = EventSubWebSocket(EventSubListener(session, helixHeaders, channelLogin, showUserNotice, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
             chatReadJob = eventSub?.connect(viewModelScope)
         } else {
             val gqlToken = gqlHeaders[C.HEADER_TOKEN]?.removePrefix("OAuth ")
             val helixToken = helixHeaders[C.HEADER_TOKEN]?.removePrefix("Bearer ")
             if (applicationContext.prefs().getBoolean(C.CHAT_USE_WEBSOCKET, true)) {
-                chatReadWebSocket = ChatReadWebSocket(channelLogin, ChatReadListener(channelLogin, nameDisplay, showUserNotice, showClearMsg, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
+                chatReadWebSocket = ChatReadWebSocket(channelLogin, ChatReadListener(session, channelLogin, nameDisplay, showUserNotice, showClearMsg, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
                 chatReadJob = chatReadWebSocket?.connect(viewModelScope)
                 if (isLoggedIn && (!gqlToken.isNullOrBlank() || !helixHeaders[C.HEADER_TOKEN].isNullOrBlank() && !useApiChatMessages)) {
                     chatWriteWebSocket = ChatWriteWebSocket(
                         userLogin = accountLogin,
                         userToken = gqlToken?.takeIf { it.isNotBlank() } ?: helixToken,
                         channelLogin = channelLogin,
-                        listener = ChatWriteListener(channelId, showWebSocketDebugInfo)
+                        listener = ChatWriteListener(session, channelId, showWebSocketDebugInfo)
                     )
                     chatWriteJob = chatWriteWebSocket?.connect(viewModelScope)
                 }
             } else {
                 val useSSL = applicationContext.prefs().getBoolean(C.CHAT_USE_SSL, true)
-                chatReadIRCSocket = ChatReadIRCSocket(useSSL, channelLogin, ChatReadListener(channelLogin, nameDisplay, showUserNotice, showClearMsg, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
+                chatReadIRCSocket = ChatReadIRCSocket(useSSL, channelLogin, ChatReadListener(session, channelLogin, nameDisplay, showUserNotice, showClearMsg, showClearChat, usePubSub, networkLibrary, isLoggedIn, accountId, channelId))
                 chatReadJob = viewModelScope.launch(Dispatchers.IO) {
                     chatReadIRCSocket?.start()
                 }
@@ -746,7 +750,7 @@ class ChatViewModel(
                         userLogin = accountLogin,
                         userToken = gqlToken?.takeIf { it.isNotBlank() } ?: helixToken,
                         channelLogin = channelLogin,
-                        listener = ChatWriteListener(channelId, showWebSocketDebugInfo)
+                        listener = ChatWriteListener(session, channelId, showWebSocketDebugInfo)
                     )
                     chatWriteJob = viewModelScope.launch(Dispatchers.IO) {
                         chatWriteIRCSocket?.start()
@@ -809,6 +813,7 @@ class ChatViewModel(
     }
 
     fun stopLiveChat() {
+        notices.leave()
         prefetchChannel.value = null
         if (started) {
             started = false
@@ -893,6 +898,7 @@ class ChatViewModel(
     }
 
     private inner class ChatReadListener(
+        private val session: ChatNotices.Session,
         private val channelLogin: String,
         private val nameDisplay: String?,
         private val showUserNotice: Boolean,
@@ -946,6 +952,7 @@ class ChatViewModel(
         }
 
         override suspend fun onClearChat(message: ChatUtils.IRCMessage) {
+            if (withContext(Dispatchers.Main.immediate) { session.handle(message) }) return
             if (showClearChat) {
                 onMessage(ChatUtils.parseClearChat(applicationContext, message))
             }
@@ -977,6 +984,7 @@ class ChatViewModel(
     }
 
     private inner class ChatWriteListener(
+        private val session: ChatNotices.Session,
         private val channelId: String?,
         private val showWebSocketDebugInfo: Boolean,
     ) : ChatReadWebSocket.Listener {
@@ -988,6 +996,7 @@ class ChatViewModel(
         }
 
         override suspend fun onNotice(message: ChatUtils.IRCMessage) {
+            if (withContext(Dispatchers.Main.immediate) { session.handle(message) }) return
             onMessage(ChatUtils.parseNotice(message))
         }
 
@@ -1013,6 +1022,7 @@ class ChatViewModel(
     }
 
     private inner class EventSubListener(
+        private val session: ChatNotices.Session,
         private val helixHeaders: Map<String, String>,
         private val channelLogin: String,
         private val showUserNotice: Boolean,
@@ -1063,6 +1073,9 @@ class ChatViewModel(
         }
 
         override suspend fun onClearChat(event: JSONObject, timestamp: String?) {
+            withContext(Dispatchers.Main.immediate) {
+                if (session === notices.session) notices.dismiss()
+            }
             if (showClearChat) {
                 onMessage(EventSubUtils.parseClearChat(applicationContext, event, timestamp))
             }
@@ -1607,12 +1620,13 @@ class ChatViewModel(
         }
     }
 
-    val sendFeedback = MutableStateFlow<Int?>(null)
+    internal val notices = ChatNotices(viewModelScope)
     private val pendingMessages = CopyOnWriteArrayList<PendingChatMessage>()
     private var sendingLink = false
 
     fun send(message: String, replyId: String?, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, channelLogin: String?, useApiCommands: Boolean, useApiChatMessages: Boolean, enableIntegrity: Boolean, onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
+            val session = notices.session
             val command = replyId == null && message.startsWith("/")
             val track = PreviewLink.trackSend(message, replyId)
             if (track && sendingLink) {
@@ -1624,7 +1638,7 @@ class ChatViewModel(
             if (track) sendingLink = true
             if (ticket != null) pendingMessages.add(ticket)
             var delivery: ChatDelivery? = null
-            sendFeedback.value = if (track) R.string.plus_sending else null
+            session?.feedback(if (track) R.string.plus_sending else null)
             val completed = try {
                 when {
                     command && useApiCommands -> {
@@ -1642,10 +1656,10 @@ class ChatViewModel(
                             result.submitted
                         } else {
                             // The read connection may see our own message before the HTTP response.
-                            sendFeedback.value = R.string.plus_wait_echo
+                            session?.feedback(R.string.plus_wait_echo)
                             val seen = ticket.recordable(result, trackedLink = true)
                             Diagnostics.record(if (seen) Diagnostics.Event.SEND_ECHO else Diagnostics.Event.SEND_NO_ECHO)
-                            sendFeedback.value = if (seen) null else R.string.plus_no_echo
+                            session?.finishEcho(seen)
                             seen
                         }
                     }
@@ -1653,7 +1667,7 @@ class ChatViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                reportDelivery(ChatDelivery.UNCONFIRMED)
+                reportDelivery(ChatDelivery.UNCONFIRMED, session)
                 false
             } finally {
                 if (track) sendingLink = false
@@ -1672,13 +1686,14 @@ class ChatViewModel(
         }
     }
 
-    private fun reportDelivery(result: ChatDelivery) {
+    private fun reportDelivery(result: ChatDelivery, session: ChatNotices.Session?) {
         val (event, feedback) = when (result) {
             ChatDelivery.ACCEPTED -> Diagnostics.Event.SEND_ACCEPTED to null
             ChatDelivery.WRITTEN -> Diagnostics.Event.SEND_WRITTEN to null
             ChatDelivery.UNCONFIRMED -> Diagnostics.Event.SEND_UNCONFIRMED to R.string.plus_unconfirmed
             ChatDelivery.REJECTED -> Diagnostics.Event.SEND_REJECTED to R.string.plus_rejected
-            ChatDelivery.DUPLICATE -> Diagnostics.Event.SEND_DUPLICATE to R.string.plus_duplicate
+            ChatDelivery.DUPLICATE -> Diagnostics.Event.SEND_DUPLICATE to null
+            ChatDelivery.BANNED, ChatDelivery.TIMED_OUT -> Diagnostics.Event.SEND_RULES to null
             ChatDelivery.LINKS -> Diagnostics.Event.SEND_LINKS to R.string.plus_links
             ChatDelivery.MODERATION -> Diagnostics.Event.SEND_MODERATION to R.string.plus_moderation
             ChatDelivery.RATE_LIMIT -> Diagnostics.Event.SEND_LIMIT to R.string.plus_rate
@@ -1689,10 +1704,11 @@ class ChatViewModel(
             ChatDelivery.OFFLINE -> Diagnostics.Event.SEND_OFFLINE to R.string.plus_offline
         }
         Diagnostics.record(event)
-        sendFeedback.value = feedback
+        if (session != null && !session.rejection(result)) session.feedback(feedback)
     }
 
     private suspend fun sendMessage(message: CharSequence, networkLibrary: String?, gqlHeaders: Map<String, String>, helixHeaders: Map<String, String>, accountId: String?, channelId: String?, useApiChatMessages: Boolean, enableIntegrity: Boolean, replyId: String? = null): ChatDelivery {
+        val session = notices.session
         val result = try {
             withTimeoutOrNull(25_000) {
                 when {
@@ -1718,7 +1734,7 @@ class ChatViewModel(
         } catch (_: Exception) {
             ChatDelivery.UNCONFIRMED
         }
-        reportDelivery(result)
+        reportDelivery(result, session)
         if (result == ChatDelivery.INTEGRITY && enableIntegrity) integrity.emit("refresh")
         return result
     }
@@ -1816,6 +1832,7 @@ class ChatViewModel(
                 }
             }
             command.equals("/clear", true) -> {
+                notices.dismiss()
                 if (!helixHeaders[C.HEADER_TOKEN].isNullOrBlank()) {
                     helixRepository.deleteMessages(networkLibrary, helixHeaders, channelId, accountId)?.let {
                         onMessage(ChatMessage(systemMsg = it))

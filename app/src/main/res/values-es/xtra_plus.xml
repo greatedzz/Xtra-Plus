@@ -93,4 +93,9 @@
         <item>Ampliado · 500 MB</item>
         <item>Máximo · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Un moderador te ha silenciado durante %1$d s.</string>
+    <string name="plus_banned_event">Un moderador te ha expulsado permanentemente de este chat.</string>
+    <string name="plus_timeout_left">Estás silenciado. Quedan %1$d s.</string>
+    <string name="plus_banned_send">Se te ha expulsado permanentemente de este chat y no puedes enviar mensajes.</string>
+    <string name="plus_timeout_unknown">Estás silenciado. Twitch no ha indicado el tiempo restante.</string>
 </resources>

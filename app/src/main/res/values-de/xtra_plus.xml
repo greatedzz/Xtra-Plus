@@ -93,4 +93,9 @@
         <item>Erweitert · 500 MB</item>
         <item>Maximum · 1 GB</item>
     </string-array>
+    <string name="plus_timeout_event">Ein Moderator hat dich für %1$d Sek. stummgeschaltet.</string>
+    <string name="plus_banned_event">Ein Moderator hat dich dauerhaft aus diesem Chat gesperrt.</string>
+    <string name="plus_timeout_left">Du bist stummgeschaltet. Noch %1$d Sek.</string>
+    <string name="plus_banned_send">Du bist dauerhaft aus diesem Chat gesperrt und kannst keine Nachrichten senden.</string>
+    <string name="plus_timeout_unknown">Du bist stummgeschaltet. Twitch hat keine Restzeit angegeben.</string>
 </resources>
