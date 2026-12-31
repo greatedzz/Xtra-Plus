@@ -131,12 +131,12 @@ class PreviewRenderTest : LifecycleOwner {
         }
     }
 
-    @Test fun kappaViewerApiRedirectAndThumbnailRenderAllThreeImageTypes() {
+    @Test fun kappaViewerApiRedirectAndThumbnailRenderStillsAndAnimations() {
         val viewer = "https://kappalol.fun/H88l9b"
         val api = "https://kappalol.fun/api/v1/files/H88l9b/download"
         val page = "https://kappalol.com/NwfXg0"
         val thumbnail = "https://kappalol.com/t/NwfXg0"
-        for (format in 0..2) KappaServer().use { mock ->
+        for (format in PreviewFixtures.types.indices) KappaServer().use { mock ->
             for (input in listOf(viewer, api, page, thumbnail)) {
                 if (input == page) {
                     if (format == 0) mock.redirect("/t/NwfXg0")
@@ -146,7 +146,7 @@ class PreviewRenderTest : LifecycleOwner {
                 val row = Row(mock.store, input, "0", true, 1)
                 await { !row.preview.busy }
                 assertEquals(1, row.preview.readyCount)
-                assertEquals(if (format == 2) 1 else 0, row.preview.runningCount)
+                assertEquals(if (format == 2 || format == 4) 1 else 0, row.preview.runningCount)
                 assertEquals(input, row.text.getSpans(0, row.text.length, URLSpan::class.java).single().url)
                 row.preview.clear()
             }

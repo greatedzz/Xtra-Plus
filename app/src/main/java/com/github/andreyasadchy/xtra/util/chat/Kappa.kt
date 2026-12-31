@@ -54,12 +54,12 @@ internal enum class Kappa {
 
     companion object {
         const val HTML_LIMIT = 32L * 1024
-        const val ACCEPT = "image/png, image/jpeg, image/gif"
+        const val ACCEPT = "image/png, image/jpeg, image/gif, image/webp"
         private val viewer = Regex("/([A-Za-z0-9_-]+)/?")
         private val thumbnail = Regex("/t/[A-Za-z0-9_-]+/?")
-        private val imageFile = Regex("""/.+\.(png|jpe?g|gif)""", RegexOption.IGNORE_CASE)
+        private val imageFile = Regex("""/.+\.(png|jpe?g|gif|webp)""", RegexOption.IGNORE_CASE)
         private val excluded = setOf("login", "register", "board", "terms", "privacy", "faq", "about", "extension")
-        private val unsupported = setOf("mp4", "webm", "mov", "mp3", "m4a", "wav", "ogg", "avi", "webp", "avif", "svg", "pdf")
+        private val unsupported = setOf("mp4", "webm", "mov", "mp3", "m4a", "wav", "ogg", "avi", "avif", "svg", "pdf")
         private val meta = Regex("""<meta\s+[^>]{1,8192}>""", RegexOption.IGNORE_CASE)
         private val attribute = Regex("""\s(property|name|content)\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s"'>]+))""", RegexOption.IGNORE_CASE)
 
@@ -73,11 +73,21 @@ internal enum class Kappa {
         private val jpeg = "ffd8ff".decodeHex()
         private val gif87 = "GIF87a".encodeUtf8()
         private val gif89 = "GIF89a".encodeUtf8()
+        private val riff = "RIFF".encodeUtf8()
+        private val webp = "WEBPVP8".encodeUtf8()
 
         // Inspect only the signature without consuming the stream or loading video into memory.
         fun matchesImage(type: String?, body: ResponseBody): Boolean = when (type) {
             "image/png" -> body.source().rangeEquals(0, png)
             "image/jpeg" -> body.source().rangeEquals(0, jpeg)
+            // RIFF alone can also mean WAV or AVI. WebP starts with a VP8, VP8L or VP8X chunk.
+            "image/webp" -> body.source().run {
+                rangeEquals(0, riff) && rangeEquals(8, webp) && request(16) &&
+                    when (buffer[15].toInt().toChar()) {
+                        ' ', 'L', 'X' -> true
+                        else -> false
+                    }
+            }
             "image/gif" -> body.source().rangeEquals(0, gif87) || body.source().rangeEquals(0, gif89)
             else -> false
         }

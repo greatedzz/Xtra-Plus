@@ -47,12 +47,12 @@ internal class KappaServer : AutoCloseable {
 class KappaTest {
     @Test fun allAliasesAndDirectFormatsExcludeNavigationAndInvalidHosts() {
         for (host in PreviewFixtures.kappaHosts) {
-            for (file in listOf("NwfXg0", "t/NwfXg0", "path/pic.PnG", "x.JPEG", "x.jpg", "x.GIF")) {
+            for (file in listOf("NwfXg0", "t/NwfXg0", "path/pic.PnG", "x.JPEG", "x.jpg", "x.GIF", "x.WebP")) {
                 val url = "https://$host/$file?size=120&v=a%2Bb"
                 assertEquals(url, PreviewLink.direct(url))
             }
             for (route in listOf("", "login", "register", "board", "terms", "privacy", "faq", "about", "extension",
-                "board/", "LOGIN", "%6Cogin", "x.mp4", "x.webm", "x.wav", "x.webp", "t/../login")) {
+                "board/", "LOGIN", "%6Cogin", "x.mp4", "x.webm", "x.wav", "x.svg", "t/../login")) {
                 assertNull(PreviewLink.parse("https://$host/$route?file=x.gif"))
             }
         }
@@ -65,7 +65,7 @@ class KappaTest {
 
     @Test fun funFallsBackToViewerMetadataWhenApiReturnsNoSupportedImage() = runBlocking {
         KappaServer().use { mock ->
-            mock.enqueue("image/webp", PreviewFixtures.samples[3])
+            mock.enqueue("image/avif", PreviewFixtures.samples[5])
             mock.html("""<meta name="twitter:image" content="/wrong.jpg">
                 <META content='/og/H88l9b.jpg?x=a%2Bb&amp;y=c' property='og:image'>""")
             mock.image(0)
@@ -123,6 +123,19 @@ class KappaTest {
             assertNull(mock.store.get("https://kappalol.fun/login"))
             assertNull(mock.store.get("https://kappalol.com/board"))
             assertEquals(13, mock.requests)
+        }
+    }
+
+    @Test fun webpChecksBothRiffContainerAndWebpChunkBeforeCaching() = runBlocking {
+        KappaServer().use { mock ->
+            val url = "https://i.kappa.lol/photo.webp"
+            for (fake in listOf("RIFF1234WAVEfmt ", "RIFF1234AVI LIST", "RIFF1234WEBPVP8?", "RIFF1234WEBPVP8")) {
+                mock.enqueue("image/webp", fake.toByteArray())
+                assertNull(mock.store.get(url))
+            }
+            mock.image(4)
+            assertArrayEquals(PreviewFixtures.samples[4], (mock.store.get(url) as PreviewData.Small).bytes)
+            assertEquals(5, mock.requests)
         }
     }
 

@@ -134,7 +134,7 @@ class PreviewLoadTest {
 internal object PreviewFixtures {
     val kappaHosts = listOf("kappalol.fun", "www.kappalol.fun", "kappalol.com", "www.kappalol.com",
         "kappa.lol", "www.kappa.lol", "i.kappa.lol")
-    val types = listOf("image/jpeg", "image/png", "image/gif")
+    val types = listOf("image/jpeg", "image/png", "image/gif", "image/webp", "image/webp")
     fun format(host: String, wave: Int) = wave % if (host in kappaHosts) types.size else samples.size
     val discordHosts = listOf("discordapp.com", "media.discordapp.net", "cdn.discordapp.com")
     val hosts = listOf("media.giphy.com", "media2.giphy.com", "media.tenor.com", "media1.tenor.com",
