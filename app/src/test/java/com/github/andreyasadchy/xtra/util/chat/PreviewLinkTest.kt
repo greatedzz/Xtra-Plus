@@ -87,7 +87,7 @@ class PreviewLinkTest {
         val downloads = PreviewDownloads(previewClient().addInterceptor { error("Unexpected request") }.build())
         for (input in listOf("http://i.imgur.com/a", "https://127.0.0.1/a", "https://[::1]/a", "https://i.imgur.com:444/x",
             "https://@i.imgur.com/x", "https://user:pass@i.imgur.com/x", "https://i.imgur.com@evil.org/a",
-            "https://i.imgur.com.example.org/a", "https://eblo.id/a", "https://kappa.lol/a", "https://imgur.com/x",
+            "https://i.imgur.com.example.org/a", "https://eblo.id/a", "https://kappa.lol/board", "https://imgur.com/x",
             "https://giphy.com/x", "https://media3x.tenor.com/x", "https://a.tubbo.lol/x", "https://tubbo.lol/%zz",
             "https://7tv.app/users/$id", "https://7tv.io/emote/${id}x", "https://7tv.io/emote/$id/test",
             "https://7tv.io/emotes/ZZZZZZZZZZZZZZZZZZZZZZZZ", "https://7tv.io/emotes/%2e%2e/$id")) {

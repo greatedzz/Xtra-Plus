@@ -203,7 +203,7 @@ internal class PreviewRow @JvmOverloads constructor(
     }
 }
 
-// Successful downloads only repaint the view. Failed Discord attachments revert to ordinary text.
+// Successful downloads only repaint the view. Failed Discord and Kappa links revert to ordinary text.
 private class PreviewSpan(
     private val view: TextView,
     private val store: PreviewDownloads,
@@ -313,7 +313,7 @@ private class PreviewSpan(
                     poster = null
                     progressLabel = null
                     loading = false
-                    if (image == null && link.discord) {
+                    if (image == null && link.restoreOnFailure) {
                         restored = true
                         restoreLink(this@PreviewSpan)
                     } else {

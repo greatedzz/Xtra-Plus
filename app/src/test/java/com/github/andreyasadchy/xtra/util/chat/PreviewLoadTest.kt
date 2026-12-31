@@ -17,11 +17,12 @@ import java.util.concurrent.atomic.AtomicInteger
 class PreviewLoadTest {
     @Test fun busyChatSharesDownloadsAndDropsRecycledRows() = runBlocking {
         val sources = listOf(
-            "media.giphy.com", "media2.tenor.com", "tubbo.lol", "kappalol.fun", "iili.io",
+            "media.giphy.com", "media2.tenor.com", "tubbo.lol", "iili.io",
             "i.imgur.com", "i.ibb.co", "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe",
             "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net",
             "cdn.frankerfacez.com"
         ).mapIndexed { i, host -> "https://$host/$i" } +
+            PreviewFixtures.kappaHosts.map { "https://$it/dir/file.png" } +
             PreviewFixtures.discordHosts.map { "https://$it/attachments/123/456/sample.png?ex=ab&is=cd&hm=ef" } +
             "https://7tv.app/emotes/01FHPDFPMG000DWASEV07BSCYM"
 
@@ -35,7 +36,12 @@ class PreviewLoadTest {
             try {
                 Thread.sleep(8)
                 Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
-                    .code(200).message("OK").body(request.url.encodedPath.toResponseBody()).build()
+                    .code(200).message("OK").apply {
+                        if (request.url.host in PreviewFixtures.kappaHosts) {
+                            header("Content-Type", "image/png")
+                            body(PreviewFixtures.samples[1].toResponseBody())
+                        } else body(request.url.encodedPath.toResponseBody())
+                    }.build()
             } finally {
                 active.decrementAndGet()
             }
@@ -53,7 +59,9 @@ class PreviewLoadTest {
                     val link = PreviewLink.parse(sources[i % sources.size])!!
                     val url = link.sources.first()
                     val data = store.get(url) as PreviewData.Small
-                    assertEquals(java.net.URI(url).path, data.bytes.decodeToString())
+                    if (java.net.URI(url).host in PreviewFixtures.kappaHosts) {
+                        assertArrayEquals(PreviewFixtures.samples[1], data.bytes)
+                    } else assertEquals(java.net.URI(url).path, data.bytes.decodeToString())
                 }
             }.awaitAll()
         }
@@ -80,7 +88,11 @@ class PreviewLoadTest {
                 Thread.sleep(6)
                 Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
                     .code(if ("faded" in request.url.encodedPath) 503 else 200)
-                    .message("test").body(samples[waveNumber.get() % samples.size].toResponseBody()).build()
+                    .message("test").apply {
+                        val index = PreviewFixtures.format(request.url.host, waveNumber.get())
+                        if (request.url.host in PreviewFixtures.kappaHosts) header("Content-Type", PreviewFixtures.types[index])
+                        body(samples[index].toResponseBody())
+                    }.build()
             } finally {
                 active.decrementAndGet()
             }
@@ -93,6 +105,7 @@ class PreviewLoadTest {
                 val urls = hosts.mapIndexed { i, host ->
                     val id = (if (failed) "faded" else "face") + (wave * hosts.size + i).toString(16)
                     val path = when {
+                        host in PreviewFixtures.kappaHosts -> "t/$id"
                         host in PreviewFixtures.discordHosts -> "attachments/1/2/$id.gif?ex=a&is=b&hm=c"
                         host.endsWith(".giphy.com") -> "media/v1.test/$id/giphy.gif"
                         host.startsWith("cdn.") -> "emote/$id/3x.webp"
@@ -107,7 +120,7 @@ class PreviewLoadTest {
                         val url = urls[i % hosts.size]
                         val data = store.get(url)
                         if (failed) assertNull(data)
-                        else assertArrayEquals(samples[wave % samples.size], (data as PreviewData.Small).bytes)
+                        else assertArrayEquals(samples[PreviewFixtures.format(hosts[i % hosts.size], wave)], (data as PreviewData.Small).bytes)
                     }
                 }.awaitAll()
             }
@@ -119,12 +132,17 @@ class PreviewLoadTest {
 }
 
 internal object PreviewFixtures {
+    val kappaHosts = listOf("kappalol.fun", "www.kappalol.fun", "kappalol.com", "www.kappalol.com",
+        "kappa.lol", "www.kappa.lol", "i.kappa.lol")
+    val types = listOf("image/jpeg", "image/png", "image/gif")
+    fun format(host: String, wave: Int) = wave % if (host in kappaHosts) types.size else samples.size
     val discordHosts = listOf("discordapp.com", "media.discordapp.net", "cdn.discordapp.com")
     val hosts = listOf("media.giphy.com", "media2.giphy.com", "media.tenor.com", "media1.tenor.com",
             "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co", "i.postimg.cc",
             "files.catbox.moe", "litter.catbox.moe", "cdn.discordapp.com", "static-cdn.jtvnw.net",
             "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com",
-            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io", "s13.gifyu.com", "i.gifyu.com", "discordapp.com", "media.discordapp.net")
+            "7tv.app", "www.7tv.app", "7tv.io", "www.7tv.io", "s13.gifyu.com", "i.gifyu.com", "discordapp.com", "media.discordapp.net") +
+            kappaHosts.drop(1)
     // Tiny local FFmpeg test patterns, including two-frame GIF and WebP.
     val samples = PreviewFixtures::class.java.getResourceAsStream("/preview-fixtures.txt")!!.bufferedReader().useLines { lines ->
             lines.map { java.util.Base64.getDecoder().decode(it.substringAfter(' ')) }.toList()

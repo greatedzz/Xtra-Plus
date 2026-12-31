@@ -1,5 +1,6 @@
 package com.github.andreyasadchy.xtra.util.chat
 
+import androidx.collection.LruCache
 import com.github.andreyasadchy.xtra.util.Diagnostics
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -158,6 +159,7 @@ internal class PreviewDownloads(
     private val cache = LinkedHashMap<String, PreviewData.Small>(16, 0.75f, true)
     private val mapped = LinkedHashMap<String, PreviewData.Mapped>(2, 0.75f, true)
     private var cacheBytes = 0
+    private val resolved = LruCache<String, String>(200)
 
     suspend fun get(source: String, onTransfer: (PreviewTransfer) -> Unit = {}): PreviewData? {
         val url = PreviewLink.direct(source) ?: return null
@@ -211,6 +213,7 @@ internal class PreviewDownloads(
     // A CDN can answer with an HTML error page and HTTP 200. Do not keep
     // serving that body to later viewers once the decoder has rejected it.
     @Synchronized fun discard(source: String, data: PreviewData) {
+        resolved.remove(source)
         if (data is PreviewData.Small && cache[source] === data) {
             cache.remove(source)
             cacheBytes -= data.bytes.size
@@ -218,10 +221,46 @@ internal class PreviewDownloads(
         if (data is PreviewData.Mapped && mapped[source] === data) mapped.remove(source)
     }
 
+    private suspend fun downloadKappa(
+        service: Kappa, input: String, transfer: PreviewTransfer
+    ): PreviewData? {
+        val id = service.viewerId(URI(input))
+        val api = if (service == Kappa.FUN && id != null) "https://kappalol.fun/api/v1/files/$id/download" else null
+        val cached = resolved[input]
+        var url = cached ?: api ?: input
+        var allowPage = id != null && url == input
+        val visited = mutableSetOf<String>()
+        repeat(6) {
+            if (!visited.add(url)) return null
+            val result = fetch(url, transfer, service, allowPage)
+            result?.data?.let {
+                resolved.put(input, url)
+                return it
+            }
+            if (result?.redirect != null) {
+                url = service.destination(url, result.redirect) ?: return null
+                allowPage = !result.fromMetadata && (allowPage || url == input) && service.viewerId(URI(url)) != null
+            } else {
+                resolved.remove(input)
+                if (result?.blockedMedia == true) return null
+                // A stale mapping can be refreshed once. FUN tries the viewer after its API.
+                url = when {
+                    cached != null && api != null && api !in visited -> api
+                    id != null && input !in visited -> input
+                    else -> return null
+                }
+                allowPage = url == input
+            }
+        }
+        return null
+    }
+
     private suspend fun download(initial: String, transfer: PreviewTransfer): PreviewData? {
         var url = initial
         var triedMedium = false
         repeat(4) {
+            val kappa = Kappa.forHost(URI(url).host.lowercase())
+            if (kappa != null) return downloadKappa(kappa, url, transfer)
             val result = fetch(url, transfer) ?: return null
             result.data?.let { return it }
             val destination = when {
@@ -246,11 +285,17 @@ internal class PreviewDownloads(
     private class Result(
         val data: PreviewData? = null,
         val redirect: String? = null,
-        val gatewayFailure: Boolean = false
+        val gatewayFailure: Boolean = false,
+        val fromMetadata: Boolean = false,
+        val blockedMedia: Boolean = false
     )
 
-    private suspend fun fetch(url: String, transfer: PreviewTransfer): Result? = suspendCancellableCoroutine { continuation ->
-        val call = client.newCall(Request.Builder().url(url).build())
+    private suspend fun fetch(
+        url: String, transfer: PreviewTransfer, kappa: Kappa? = null, allowPage: Boolean = false
+    ): Result? = suspendCancellableCoroutine { continuation ->
+        val request = Request.Builder().url(url)
+        if (kappa != null) request.header("Accept", if (allowPage) Kappa.ACCEPT + ", text/html" else Kappa.ACCEPT)
+        val call = client.newCall(request.build())
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) {
@@ -273,6 +318,22 @@ internal class PreviewDownloads(
                                         (gifyu || file.host == "litter.catbox.moe")
                                 if (gateway || missing) transfer.unavailable = true
                                 if (gateway) Result(gatewayFailure = true) else null
+                            }
+                            kappa != null -> {
+                                val type = it.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase()
+                                when {
+                                    Kappa.matchesImage(type, body) ->
+                                        readPreview(body, cacheDir, call, transfer, unlimited)?.let { data -> Result(data = data) }
+                                    type == "text/html" && allowPage -> {
+                                        val source = body.source()
+                                        source.request(Kappa.HTML_LIMIT)
+                                        val html = source.readUtf8(minOf(Kappa.HTML_LIMIT, source.buffer.size))
+                                        kappa.metadata(url, html)?.let { image -> Result(redirect = image, fromMetadata = true) }
+                                    }
+                                    type?.startsWith("video/") == true || type?.startsWith("audio/") == true ->
+                                        Result(blockedMedia = true)
+                                    else -> null
+                                }
                             }
                             Gifyu.isPage(url) -> {
                                 val source = body.source()

@@ -20,6 +20,7 @@ import androidx.lifecycle.setViewTreeLifecycleOwner
 import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody
@@ -58,8 +59,10 @@ class PreviewRenderTest : LifecycleOwner {
     private fun store(body: (String) -> ResponseBody) = PreviewDownloads(
         previewClient().addInterceptor { chain ->
             val request = chain.request()
+            val payload = body(request.url.toString())
             Response.Builder().request(request).protocol(Protocol.HTTP_2).code(200).message("OK")
-                .body(body(request.url.toString())).build()
+                .apply { payload.contentType()?.let { header("Content-Type", it.toString()) } }
+                .body(payload).build()
         }.build()
     )
 
@@ -124,6 +127,44 @@ class PreviewRenderTest : LifecycleOwner {
             await { !row.preview.busy }
             assertEquals(1, row.preview.readyCount)
             assertEquals(expected + 1, requests.get())
+            row.preview.clear()
+        }
+    }
+
+    @Test fun kappaViewerApiRedirectAndThumbnailRenderAllThreeImageTypes() {
+        val viewer = "https://kappalol.fun/H88l9b"
+        val api = "https://kappalol.fun/api/v1/files/H88l9b/download"
+        val page = "https://kappalol.com/NwfXg0"
+        val thumbnail = "https://kappalol.com/t/NwfXg0"
+        for (format in 0..2) KappaServer().use { mock ->
+            for (input in listOf(viewer, api, page, thumbnail)) {
+                if (input == page) {
+                    if (format == 0) mock.redirect("/t/NwfXg0")
+                    else mock.html("""<meta property="og:image" content="$thumbnail">""")
+                }
+                mock.image(format)
+                val row = Row(mock.store, input, "0", true, 1)
+                await { !row.preview.busy }
+                assertEquals(1, row.preview.readyCount)
+                assertEquals(if (format == 2) 1 else 0, row.preview.runningCount)
+                assertEquals(input, row.text.getSpans(0, row.text.length, URLSpan::class.java).single().url)
+                row.preview.clear()
+            }
+            assertEquals(listOf(api, api, page, thumbnail, thumbnail), mock.urls.toList())
+            assertEquals(5, mock.requests)
+        }
+    }
+
+    @Test fun kappaVideoRestoresFullClickableLinkWithoutPlaceholder() {
+        KappaServer().use { mock ->
+            mock.enqueue("video/mp4", PreviewFixtures.samples[2])
+            val input = "https://kappalol.com/t/NwfXg0"
+            val row = Row(mock.store, input, "0", true, 2)
+            await { !row.preview.busy }
+            val text = row.view.text as Spanned
+            assertEquals("Viewer2: $input", text.toString())
+            assertEquals(input, text.getSpans(0, text.length, URLSpan::class.java).single().url)
+            assertTrue(text.getSpans(0, text.length, ReplacementSpan::class.java).isEmpty())
             row.preview.clear()
         }
     }
@@ -199,14 +240,17 @@ class PreviewRenderTest : LifecycleOwner {
         val samples = PreviewFixtures.samples
         val formats = listOf("jpg", "png", "gif", "webp", "webp", "avif")
         val sources = ConcurrentHashMap<String, Int>()
-        val store = store { samples[sources.getValue(it)].toResponseBody() }
+        val store = store {
+            val format = sources.getValue(it)
+            samples[format].toResponseBody(PreviewFixtures.types.getOrNull(format)?.toMediaType())
+        }
         val errors = mutableListOf<String>()
         repeat(36) { wave ->
             val mode = (wave / 12).toString()
             val animate = wave % 12 < 6
             val rows = PreviewFixtures.hosts.mapIndexed { i, host ->
                 val discord = host in PreviewFixtures.discordHosts
-                val format = (i + wave) % (if (discord) 5 else formats.size)
+                val format = if (discord) (i + wave) % 5 else PreviewFixtures.format(host, i + wave)
                 val id = (wave * 100 + i + 1).toString(16).padStart(24, '0')
                 val path = when {
                     discord -> when (format) {
@@ -283,7 +327,7 @@ class PreviewRenderTest : LifecycleOwner {
                 count > 1 -> PreviewFixtures.samples[1]
                 "html" in url -> "<html>service unavailable</html>".toByteArray()
                 else -> byteArrayOf(71, 73, 70, 56, 57, 97)
-            }.toResponseBody()
+            }.toResponseBody("image/png".toMediaType())
         }
         for (attempt in 0..1) {
             val rows = PreviewFixtures.hosts.take(17).flatMapIndexed { i, host ->

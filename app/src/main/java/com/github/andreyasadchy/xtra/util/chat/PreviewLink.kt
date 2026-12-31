@@ -3,12 +3,12 @@ package com.github.andreyasadchy.xtra.util.chat
 import java.net.URI
 import java.net.URISyntaxException
 
-internal data class PreviewLink(val sources: List<String>, val emote: Boolean, val discord: Boolean = false) {
+internal data class PreviewLink(val sources: List<String>, val emote: Boolean, val restoreOnFailure: Boolean = false) {
     val sevenTV: Boolean get() = emote && URI(sources.first()).host.equals("cdn.7tv.app", true)
 
     companion object {
         private val hosts = setOf(
-            "tubbo.lol", "kappalol.fun", "iili.io", "i.imgur.com", "i.ibb.co",
+            "tubbo.lol", "iili.io", "i.imgur.com", "i.ibb.co",
             "i.postimg.cc", "files.catbox.moe", "litter.catbox.moe",
             "static-cdn.jtvnw.net", "cdn.7tv.app", "cdn.betterttv.net", "cdn.frankerfacez.com"
         )
@@ -32,7 +32,7 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean, v
                     link.sources.first().endsWith("/giphy.gif") }
         }
 
-        // Only direct file URLs can be fetched. A 7TV page must resolve to its CDN first.
+        // Revalidate every download target. A 7TV page must resolve to its CDN first.
         fun direct(value: String): String? {
             val url = value.substringBefore('#')
             return parse(value)?.sources?.firstOrNull { it == value || it == url }
@@ -48,6 +48,10 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean, v
             val host = uri.host?.lowercase() ?: return null
             val authority = uri.rawAuthority.lowercase()
             if (authority != host && authority != "$host:443") return null
+            Kappa.forHost(host)?.let { service ->
+                if (!service.accepts(uri)) return null
+                return PreviewLink(listOf(value.substringBefore('#')), emote = false, restoreOnFailure = true)
+            }
             if (host in discordHosts) {
                 val path = uri.rawPath
                 // Keep existing CDN image paths (e.g. /embed/avatars/), but only add attachments on new hosts.
@@ -56,7 +60,7 @@ internal data class PreviewLink(val sources: List<String>, val emote: Boolean, v
                 val name = path.substringAfterLast('/')
                 if (name.lastIndexOf('.') <= 0 || name.substringAfterLast('.').lowercase() !in discordExtensions) return null
                 // Discord signs the query. Never reconstruct it or infer a file type from format=.
-                return PreviewLink(listOf(value), emote = false, discord = true)
+                return PreviewLink(listOf(value), emote = false, restoreOnFailure = true)
             }
             if (host in pages) {
                 val id = path.matchEntire(uri.rawPath)?.groupValues?.get(1) ?: return null

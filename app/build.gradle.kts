@@ -19,14 +19,14 @@ android {
         applicationId = "com.github.greatedzz.xtraplus"
         minSdk = 24
         targetSdk = 37
-        versionCode = 135
+        versionCode = 136
         versionName = "2.61.1"
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            versionNameSuffix = "-plus.15"
+            versionNameSuffix = "-plus.16"
             // Disable debugger access and Xtra's verbose HTTP logging on test phones.
             isDebuggable = false
             // AGP creates a local debug key. Never sign with the public upstream key.
@@ -61,6 +61,7 @@ android {
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("com.squareup.okhttp3:mockwebserver3:${libs.versions.okhttp.get()}")
     testImplementation("org.robolectric:robolectric:4.18.1")
     compileOnly("com.google.j2objc:j2objc-annotations:3.0.0") // OkHttpDataSource SettableFuture
     implementation("com.google.mlkit:language-id:17.0.6")
