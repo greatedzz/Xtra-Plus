@@ -18,7 +18,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.XtraApp
-import com.github.andreyasadchy.xtra.ui.chat.InlineMediaLayout
 import com.github.andreyasadchy.xtra.ui.view.ChatMessageTextView
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.prefs
@@ -109,7 +108,7 @@ class ChatImageSizeTest {
         return view
     }
 
-    private fun ChatMessageTextView.checkLayout(widthDp: Float, expectedHeight: Int, expectedWidth: Int?, line: Int) {
+    private fun ChatMessageTextView.checkLayout(widthDp: Float, expectedHeight: Int, expectedWidth: Int) {
         val outerWidth = dp(widthDp) + compoundPaddingLeft + compoundPaddingRight
         measure(MeasureSpec.makeMeasureSpec(outerWidth, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
         layout(0, 0, measuredWidth, measuredHeight)
@@ -120,8 +119,11 @@ class ChatImageSizeTest {
         assertEquals(link.url, text.substring(start, message.getSpanEnd(span)))
         val fm = Paint.FontMetricsInt()
         val actual = span.getSize(paint, text, start, message.getSpanEnd(span), fm)
-        if (expectedWidth != null) assertEquals(expectedWidth, actual)
-        else assertTrue(actual in 1 until ChatImageSize.MEDIUM.maxWidthPx(dp(widthDp)))
+        assertEquals(expectedWidth, actual)
+        val separator = text.indexOf(":\n")
+        assertTrue(separator > 0)
+        val line = layout.getLineForOffset(separator) + 1
+        assertEquals(start, layout.getLineStart(line))
         assertEquals(expectedHeight, fm.descent - fm.ascent)
         assertEquals(line, layout.getLineForOffset(start))
         assertEquals(line, layout.getLineForOffset(text.length - 1))
@@ -129,72 +131,77 @@ class ChatImageSizeTest {
     }
 
     @Test @Config(qualifiers = "w400dp-h889dp-xxhdpi")
-    fun mediumStaysBesideShortAndLongNamesAcrossResizes() {
-        context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
+    fun identicalBoundsBelowAnyNameAcrossResizesInBothPresets() {
         val link = "https://tubbo.lol/example.gif"
-        val short = message("Alex", link)
-        short.checkLayout(360f, dp(170f), (dp(360f) * .62f).toInt(), 0)
-        val long = message("LongViewerName123456", link)
-        long.checkLayout(300f, dp(170f), null, 0)
-        long.checkLayout(680f, dp(170f), (dp(680f) * .62f).toInt(), 0)
-        long.checkLayout(250f, dp(170f), null, 0)
+        for (preset in ChatImageSize.entries) {
+            context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, preset.key) }
+            for (name in listOf("A", "LongViewerName123456", "ОченьДлинныйНик".repeat(4))) {
+                val row = message(name, link)
+                for (width in listOf(360f, 300f, 680f, 250f, 140f, 360f)) {
+                    val height = if (preset == ChatImageSize.MEDIUM) dp(170f) else dp(79.5f)
+                    row.checkLayout(width, height, preset.widthPx(dp(width), height))
+                    assertEquals("$name:\n$link", row.text.toString())
+                }
+            }
+        }
     }
 
     @Test @Config(qualifiers = "w400dp-h889dp-xxhdpi")
-    fun mediumKeepsSeveralUrlsByTheNameEvenWithACaptionAndBadges() {
-        context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
-        val view = newRow()
+    fun linksHaveIndependentRowsWithoutMovingBadgesCaptionsOrOffsets() {
         val links = listOf("https://tubbo.lol/a.gif", "https://i.imgur.com/b.jpg")
-        val prefix = "First time chatter\n12:40 ★ "
-        val original = SpannableStringBuilder(prefix)
-        original.append("AnExtremelyLongUsernameRepeatedManyTimes: ", InlineMediaLayout.Author, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        original.append("hello from chat ")
-        for (link in links) original.append(link, URLSpan(link), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append(" ")
-        original.append("more text")
-        val raw = original.toString()
-        val row = PreviewRow(view)
-        row.bind(original, true, "0", dp(30f), dp(79.5f), true)
-        view.movementMethod = LinkMovementMethod.getInstance()
-        view.text = original
-        view.measure(MeasureSpec.makeMeasureSpec(dp(260f), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-        val message = view.text as Spanned
-        assertEquals(raw, original.toString())
-        assertTrue(message.contains("…"))
-        assertTrue(message.contains("hello from chat"))
-        assertTrue(message.contains("more text"))
-        val urls = message.getSpans(0, message.length, URLSpan::class.java).sortedBy(message::getSpanStart)
-        assertEquals(links, urls.map { it.url })
-        for (link in urls) {
-            assertEquals(1, view.layout.getLineForOffset(message.getSpanStart(link)))
-            assertEquals(1, view.layout.getLineForOffset(message.getSpanEnd(link) - 1))
-        }
-        assertTrue(view.layout.getLineWidth(1) <= view.layout.width + 0.5f)
-        for (size in 140..500 step 12) {
-            view.measure(MeasureSpec.makeMeasureSpec(dp(size.toFloat()), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-            view.layout(0, 0, view.measuredWidth, view.measuredHeight)
-            val resized = view.text as Spanned
-            val active = resized.getSpans(0, resized.length, URLSpan::class.java)
-            assertEquals(2, active.size)
-            for (url in active) {
-                val end = resized.getSpanEnd(url)
-                val separator = resized.indexOf(": https://")
-                assertTrue(separator > 0)
-                val authorLine = view.layout.getLineForOffset(separator - 1)
-                assertEquals("media wrapped at ${size}dp", authorLine, view.layout.getLineForOffset(end - 1))
+        val prefix = "First time chatter\n12:40 ★ AnExtremelyLongUsernameRepeatedManyTimes: hello from chat"
+        for (preset in ChatImageSize.entries) {
+            context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, preset.key) }
+            val view = newRow()
+            val original = SpannableStringBuilder("$prefix ")
+            for (link in links) original.append(link, URLSpan(link), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE).append("   ")
+            original.append("more text")
+            val raw = original.toString()
+            val row = PreviewRow(view)
+            row.bind(original, true, "0", dp(30f), dp(79.5f), true)
+            view.movementMethod = LinkMovementMethod.getInstance()
+            view.text = original
+            for (size in 140..500 step 12) {
+                val contentWidth = dp(size.toFloat())
+                val width = contentWidth + view.compoundPaddingLeft + view.compoundPaddingRight
+                view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+                view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+                val message = view.text as Spanned
+                assertEquals(raw, original.toString())
+                assertEquals("$prefix\n${links[0]}\n${links[1]}\nmore text", message.toString())
+                val urls = message.getSpans(0, message.length, URLSpan::class.java).sortedBy(message::getSpanStart)
+                assertEquals(links, urls.map { it.url })
+                val headerLine = view.layout.getLineForOffset(prefix.lastIndex)
+                for ((i, url) in urls.withIndex()) {
+                    val start = message.getSpanStart(url)
+                    val end = message.getSpanEnd(url)
+                    val line = headerLine + 1 + i
+                    assertEquals(line, view.layout.getLineForOffset(start))
+                    assertEquals(line, view.layout.getLineForOffset(end - 1))
+                    assertEquals(url.url, message.substring(start, end))
+                    val expected = preset.widthPx(contentWidth, if (preset == ChatImageSize.MEDIUM) dp(170f) else dp(79.5f))
+                    // Measure just the URL, excluding the line terminator included in getLineWidth.
+                    val span = message.getSpans(start, end, ReplacementSpan::class.java).single()
+                    assertEquals(expected, span.getSize(view.paint, message, start, end, null))
+                    val drawnWidth = view.layout.getPrimaryHorizontal(end) - view.layout.getPrimaryHorizontal(start)
+                    assertEquals("$preset at $size dp", expected.toFloat(), drawnWidth, 0.5f)
+                    assertTrue(view.layout.getLineWidth(line) <= contentWidth + 0.5f)
+                }
             }
+            row.clear()
+            assertNull(view.inlineMedia)
+            view.text = "Viewer: plain text"
+            assertEquals("Viewer: plain text", view.text.toString())
         }
-        row.clear()
-        assertNull(view.inlineMedia)
     }
 
     @Test @Config(qualifiers = "w400dp-h889dp-xxxhdpi")
     fun compactByDefaultAndEmotesStayIndependent() {
-        message("Alex", "https://i.imgur.com/test.png").checkLayout(400f, dp(79.5f), dp(159f), 0)
+        message("Alex", "https://i.imgur.com/test.png").checkLayout(400f, dp(79.5f), dp(159f))
         context.prefs().edit { putString(C.CHAT_IMAGE_SIZE, "medium") }
-        message("Alex", "https://cdn.7tv.app/emote/abc/3x.webp").checkLayout(300f, dp(90f), dp(90f), 0)
-        message("Alex", "https://7tv.app/emotes/01FHPDFPMG000DWASEV07BSCYM").checkLayout(300f, dp(90f), dp(90f), 0)
-        message("Alex", "https://cdn.betterttv.net/emote/abc/3x.webp").checkLayout(300f, dp(30f), dp(30f), 0)
-        message("Alex", "https://i.imgur.com/test.png").checkLayout(300f, dp(170f), (dp(300f) * .62f).toInt(), 0)
+        message("Alex", "https://cdn.7tv.app/emote/abc/3x.webp").checkLayout(300f, dp(90f), dp(90f))
+        message("Alex", "https://7tv.app/emotes/01FHPDFPMG000DWASEV07BSCYM").checkLayout(300f, dp(90f), dp(90f))
+        message("Alex", "https://cdn.betterttv.net/emote/abc/3x.webp").checkLayout(300f, dp(30f), dp(30f))
+        message("Alex", "https://i.imgur.com/test.png").checkLayout(300f, dp(170f), (dp(300f) * .62f).toInt())
     }
 }

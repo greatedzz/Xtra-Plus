@@ -23,7 +23,7 @@ internal enum class ChatImageSize(
 
     fun widthPx(contentWidthPx: Int, heightPx: Int): Int {
         val limit = maxWidthPx(contentWidthPx)
-        // The original compact span reserved two heights beside the author.
+        // Keep the original compact width cap regardless of author length.
         return (if (this == COMPACT) minOf(heightPx * 2, limit) else limit).coerceAtLeast(1)
     }
 

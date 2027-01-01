@@ -161,9 +161,9 @@ internal class PreviewRow @JvmOverloads constructor(
 
     private fun updateInlineLayout(text: SpannableStringBuilder) {
         if (view !is ChatMessageTextView) return
-        val inline = spans.filter { it.preset == ChatImageSize.MEDIUM && text.getSpanStart(it) >= 0 }
+        val inline = spans.filter { text.getSpanStart(it) >= 0 }
             .sortedBy(text::getSpanStart)
-        view.inlineMedia = if (inline.isEmpty()) null else InlineMediaLayout(text, inline, ChatImageSize.MEDIUM)
+        view.inlineMedia = if (inline.isEmpty()) null else InlineMediaLayout(text, inline)
     }
 
     private fun restoreLink(span: PreviewSpan) {
@@ -208,13 +208,12 @@ private class PreviewSpan(
     private val view: TextView,
     private val store: PreviewDownloads,
     private val link: PreviewLink,
-    val preset: ChatImageSize?,
+    private val preset: ChatImageSize?,
     private val height: Int,
     private val library: String?,
     private val animate: Boolean,
     private val restoreLink: (PreviewSpan) -> Unit
-) : ReplacementSpan(), Drawable.Callback, InlineMediaLayout.InlinePreview {
-    override var inlineWidth: Int? = null
+) : ReplacementSpan(), Drawable.Callback {
     private var width = if (link.emote) height else height * 2
     private var image: Drawable? = null
     private var loading = false
@@ -232,7 +231,7 @@ private class PreviewSpan(
     override fun getSize(paint: Paint, text: CharSequence, start: Int, end: Int, fm: Paint.FontMetricsInt?): Int {
         val content = (view as? ChatMessageTextView)?.messageWidth?.takeIf { it > 0 }
             ?: (view.width - view.compoundPaddingLeft - view.compoundPaddingRight)
-        if (content > 0) width = inlineWidth ?: preset?.widthPx(content, height) ?: minOf(height, content)
+        if (content > 0) width = preset?.widthPx(content, height) ?: minOf(height, content)
         if (fm != null) {
             paint.getFontMetricsInt(fm)
             val center = (fm.ascent + fm.descent) / 2
