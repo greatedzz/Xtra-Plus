@@ -1,6 +1,9 @@
 package com.github.andreyasadchy.xtra.util.chat
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
@@ -12,9 +15,54 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 class PreviewLoadTest {
+    @Test fun slowGifsDoNotBlockStillImages() = runBlocking {
+        val started = CountDownLatch(2)
+        val release = CountDownLatch(1)
+        val gifs = AtomicInteger()
+        val photos = AtomicInteger()
+        val store = PreviewDownloads(previewClient().addInterceptor { chain ->
+            val request = chain.request()
+            if (request.url.host == "files.catbox.moe") {
+                return@addInterceptor Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                    .code(503).message("Unavailable").body("".toResponseBody()).build()
+            }
+            if (request.url.encodedPath.endsWith(".gif", ignoreCase = true)) {
+                gifs.incrementAndGet()
+                started.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            } else photos.incrementAndGet()
+            Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body(PreviewFixtures.samples[1].toResponseBody()).build()
+        }.build())
+        val jobs = List(3) { i ->
+            async(Dispatchers.IO) { store.get("https://i.imgur.com/slow$i.GIF?width=240") }
+        }
+        try {
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            val scrolledAway = async(Dispatchers.IO) { store.get("https://tubbo.lol/gone.gif") }
+            delay(180)
+            scrolledAway.cancelAndJoin()
+            val photo = "https://i.imgur.com/photo.jpg?name=other.gif"
+            val start = System.nanoTime()
+            val result = withTimeoutOrNull(1500) { store.get(photo) }
+            println("Photo with GIF backlog in ${(System.nanoTime() - start) / 1_000_000} ms")
+            assertNotNull(result)
+            assertSame(result, store.get(photo))
+            assertEquals(1, photos.get())
+            withTimeout(1500) { assertNull(store.get("https://files.catbox.moe/missing.png")) }
+            assertEquals(2, gifs.get())
+        } finally {
+            release.countDown()
+            jobs.awaitAll()
+        }
+        assertEquals(3, gifs.get())
+    }
+
     @Test fun busyChatSharesDownloadsAndDropsRecycledRows() = runBlocking {
         val sources = listOf(
             "media.giphy.com", "media2.tenor.com", "tubbo.lol", "iili.io",

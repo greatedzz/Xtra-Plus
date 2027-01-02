@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">你已被禁言，還剩 %1$d 秒。</string>
     <string name="plus_banned_send">你已被永久禁言，無法在此聊天室傳送訊息。</string>
     <string name="plus_timeout_unknown">你已被禁言。Twitch 未提供剩餘時間。</string>
+    <string name="rte_friends">ReYohoho · 好友</string>
+    <string name="rte_badges">ReYohoho 徽章</string>
+    <string name="rte_badges_summary">在暱稱前顯示公開徽章。可在「追隨中」單獨公開自己的 Twitch ID。</string>
+    <string name="rte_counts">RTE：%1$d · 工作人員：%2$d</string>
+    <string name="rte_manage">好友與申請 · 新增好友</string>
+    <string name="rte_profile">我的 RTE 個人資料</string>
+    <string name="rte_login">請登入 Xtra+ 以公開徽章。RTE 會在瀏覽器中開啟。</string>
+    <string name="rte_unavailable">無法載入 RTE 徽章。</string>
+    <string name="rte_listed">你的 Twitch ID 已在清單中。</string>
+    <string name="rte_publish">顯示我的徽章</string>
+    <string name="rte_notice">你的 Twitch ID 將傳送至 ReYohoho 並加入公開清單。關閉徽章顯示不會刪除紀錄。不會傳送 Twitch 權杖或觀看紀錄。</string>
+    <string name="rte_confirm">公開我的 Twitch ID</string>
+    <string name="rte_pending">已受理申請。RTE 更新清單後會顯示徽章。</string>
+    <string name="rte_publish_error">無法確認是否已公開。請先檢查個人資料再重試。</string>
+    <string name="rte_sign_in">登入 RTE</string>
+    <string name="rte_connect">已使用 @%1$s 登入 · 載入好友</string>
+    <string name="rte_explain">在瀏覽器中使用 @%1$s 登入 RTE。返回並確認帳號後，會透過 Twitch ID 載入好友。</string>
+    <string name="rte_unlink">在此裝置上解除好友連結</string>
+    <string name="rte_requests">申請：%1$d</string>
+    <string name="rte_need_login">在 Xtra+ 中登入 Twitch 以連結好友。</string>
 </resources>

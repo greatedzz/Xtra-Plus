@@ -10,7 +10,7 @@ internal class PreviewTransfer {
     @Volatile var received = 0L
     @Volatile var firstFrame: ByteArray? = null
         private set
-    private var nextProbe = 32 * 1024L
+    private var nextProbe = 8 * 1024L
     val probing get() = nextProbe <= MAX_PREFIX && firstFrame == null
 
     // Inspect the already buffered prefix, never wait for more data or consume it here.
@@ -22,7 +22,7 @@ internal class PreviewTransfer {
             return
         }
         val count = minOf(received, MAX_PREFIX)
-        nextProbe = count * 2
+        nextProbe = if (count < MAX_PREFIX) minOf(count * 2, MAX_PREFIX) else MAX_PREFIX + 1
         val prefix = Buffer().also { buffer.copyTo(it, 0, count) }
         val end = firstFrameEnd(prefix) ?: return
         firstFrame = Buffer().also { buffer.copyTo(it, 0, end) }.writeByte(0x3b).readByteArray()

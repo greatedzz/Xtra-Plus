@@ -72,6 +72,14 @@
         android:summary="@string/disabled"
         app:iconSpaceReserved="false" />
 
+    <SwitchPreferenceCompat
+        android:key="chat_rte_badges"
+        android:defaultValue="true"
+        android:title="@string/rte_badges"
+        android:summary="@string/rte_badges_summary"
+        app:singleLineTitle="false"
+        app:iconSpaceReserved="false" />
+
     <PreferenceCategory
         android:title="@string/plus_settings_network"
         app:iconSpaceReserved="false" />

@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">Anda dibisukan. Tersisa %1$d detik.</string>
     <string name="plus_banned_send">Anda diblokir secara permanen dari obrolan ini dan tidak dapat mengirim pesan.</string>
     <string name="plus_timeout_unknown">Anda dibisukan. Twitch tidak memberikan informasi sisa waktu.</string>
+    <string name="rte_friends">ReYohoho · Teman</string>
+    <string name="rte_badges">Lencana ReYohoho</string>
+    <string name="rte_badges_summary">Tampilkan lencana publik sebelum nama. ID Twitch dapat diterbitkan terpisah di Mengikuti.</string>
+    <string name="rte_counts">RTE: %1$d · Staf: %2$d</string>
+    <string name="rte_manage">Teman dan permintaan · Tambah teman</string>
+    <string name="rte_profile">Profil RTE saya</string>
+    <string name="rte_login">Masuk ke Xtra+ untuk menerbitkan lencana. RTE terbuka di browser.</string>
+    <string name="rte_unavailable">Gagal memuat lencana RTE.</string>
+    <string name="rte_listed">ID Twitch Anda ada di daftar.</string>
+    <string name="rte_publish">Tampilkan lencana saya</string>
+    <string name="rte_notice">ID Twitch Anda akan dikirim ke ReYohoho untuk daftar publik. Menyembunyikan lencana tidak menghapus entri. Token Twitch dan riwayat tontonan tidak dikirim.</string>
+    <string name="rte_confirm">Terbitkan ID Twitch saya</string>
+    <string name="rte_pending">Permintaan diterima. Lencana muncul setelah RTE memperbarui daftar.</string>
+    <string name="rte_publish_error">Publikasi belum dikonfirmasi. Periksa profil sebelum mencoba lagi.</string>
+    <string name="rte_sign_in">Masuk ke RTE</string>
+    <string name="rte_connect">Masuk sebagai @%1$s · Muat teman</string>
+    <string name="rte_explain">Masuk ke RTE di browser sebagai @%1$s. Kembali dan konfirmasi akun untuk memuat teman dengan ID Twitch.</string>
+    <string name="rte_unlink">Putuskan tautan teman di perangkat ini</string>
+    <string name="rte_requests">Permintaan: %1$d</string>
+    <string name="rte_need_login">Masuk ke Twitch melalui Xtra+ untuk menghubungkan teman.</string>
 </resources>

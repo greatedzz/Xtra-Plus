@@ -54,6 +54,7 @@ import com.github.andreyasadchy.xtra.ui.player.PlayerFragment
 import com.github.andreyasadchy.xtra.ui.view.AutoCompleteAdapter
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.TwitchApiHelper
+import com.github.andreyasadchy.xtra.util.chat.RteBadges
 import com.github.andreyasadchy.xtra.util.chat.installGifPaste
 import com.github.andreyasadchy.xtra.util.getAlertDialogBuilder
 import com.github.andreyasadchy.xtra.util.prefs
@@ -65,6 +66,8 @@ import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -127,6 +130,7 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                                 !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank())
                 val chatUrl = args.getString(KEY_CHAT_URL)
                 if (isLive || (args.getString(KEY_VIDEO_ID) != null && args.getInt(KEY_START_TIME) != -1) || chatUrl != null) {
+                    observeRteBadges()
                     val enableMessaging = isLive && isLoggedIn
                     val sizeModifier = (requireContext().prefs().getInt(C.CHAT_SIZE_MODIFIER, 100).toFloat() / 100f)
                     adapter = ChatAdapter(
@@ -848,6 +852,40 @@ class ChatFragment : BaseNetworkFragment(), MessageClickedDialog.OnButtonClickLi
                         getCurrentPosition = (parentFragment as PlayerFragment)::getCurrentPosition,
                         getCurrentSpeed = (parentFragment as PlayerFragment)::getCurrentSpeed
                     )
+                }
+            }
+        }
+    }
+
+    private fun observeRteBadges() {
+        val badges = RteBadges.shared
+        val prefs = requireContext().prefs()
+        badges.enabled = prefs.getBoolean(C.CHAT_RTE_BADGES, true)
+        var shown = badges.visible
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                badges.enabled = prefs.getBoolean(C.CHAT_RTE_BADGES, true)
+                if (badges.enabled) launch {
+                    delay(2_500)
+                    while (isActive) {
+                        badges.refresh()
+                        delay(60_000)
+                    }
+                }
+                badges.roster.collect {
+                    val updated = badges.visible
+                    if (updated === shown) return@collect
+                    val changes = synchronized(viewModel.chatMessages) {
+                        viewModel.chatMessages.mapIndexedNotNull { index, message ->
+                            message.userId?.takeIf { shown.changed(it, updated) }?.let { index to it }
+                        }
+                    }
+                    shown = updated
+                    changes.forEach { (index, _) -> adapter?.notifyItemChanged(index) }
+                    changes.map { it.second }.distinct().forEach { id ->
+                        messageDialog?.updateUserMessages(id)
+                        replyDialog?.updateUserMessages(id)
+                    }
                 }
             }
         }

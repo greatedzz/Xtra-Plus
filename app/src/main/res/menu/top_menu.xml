@@ -17,6 +17,13 @@
         app:iconTint="?attr/colorControlNormal"
         app:showAsAction="ifRoom" />
     <item
+        android:id="@+id/rteFriends"
+        android:icon="@drawable/ic_rte_friends"
+        android:title="@string/rte_friends"
+        android:visible="false"
+        app:iconTint="?attr/colorControlNormal"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/settings"
         android:title="@string/settings" />
     <item

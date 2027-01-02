@@ -273,6 +273,8 @@ object ChatAdapterUtils {
                         ))
                     }
                 }
+                RteBadges.shared.visible.append(chatMessage.userId, builder, images)
+                builderIndex = builder.length
                 val color = if (chatMessage.color != null) {
                     getSavedColor(chatMessage.color, savedColors, useReadableColors, isLightTheme)
                 } else {

@@ -248,6 +248,8 @@ object C {
     const val CHAT_PREDICTIONS_SHOW = "chat_predictions_show"
     const val CHAT_SYSTEM_MESSAGE_EMOTES = "chat_system_message_emotes"
     const val CHAT_SHOW_PAINTS = "chat_show_paints"
+    const val RTE_FRIENDS_ID = "rte_friends_id"
+    const val CHAT_RTE_BADGES = "chat_rte_badges"
     const val CHAT_SHOW_STV_BADGES = "chat_show_stv_badges"
     const val CHAT_SHOW_PERSONAL_EMOTES = "chat_show_personal_emotes"
     const val CHAT_STV_LIVE_UPDATES = "chat_stv_live_updates"

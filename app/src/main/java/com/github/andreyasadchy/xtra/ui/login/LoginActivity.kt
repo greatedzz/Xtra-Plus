@@ -98,6 +98,7 @@ class LoginActivity : AppCompatActivity() {
                     putLong(C.INTEGRITY_EXPIRATION, 0)
                     putString(C.GQL_TOKEN2, null)
                     putString(C.GQL_TOKEN_WEB, null)
+                    remove(C.RTE_FRIENDS_ID)
                     putString(C.USER_ID, null)
                     putString(C.USERNAME, null)
                 }

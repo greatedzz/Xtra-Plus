@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">Susturuldun. Kalan süre: %1$d sn.</string>
     <string name="plus_banned_send">Bu sohbetten kalıcı olarak yasaklandığın için mesaj gönderemezsin.</string>
     <string name="plus_timeout_unknown">Susturuldun. Twitch kalan süreyi belirtmedi.</string>
+    <string name="rte_friends">ReYohoho · Arkadaşlar</string>
+    <string name="rte_badges">ReYohoho rozetleri</string>
+    <string name="rte_badges_summary">Herkese açık rozetleri adların önünde göster. Twitch kimliğini Takip bölümünden ayrıca yayımlayabilirsin.</string>
+    <string name="rte_counts">RTE: %1$d · Ekip: %2$d</string>
+    <string name="rte_manage">Arkadaşlar ve istekler · Arkadaş ekle</string>
+    <string name="rte_profile">RTE profilim</string>
+    <string name="rte_login">Rozetin için Xtra+ oturumu aç. RTE tarayıcıda açılır.</string>
+    <string name="rte_unavailable">RTE rozetleri yüklenemedi.</string>
+    <string name="rte_listed">Twitch kimliğin listede.</string>
+    <string name="rte_publish">Rozetimi göster</string>
+    <string name="rte_notice">Twitch kimliğin herkese açık liste için ReYohoho’ya gönderilecek. Rozetleri gizlemek kaydı silmez. Twitch erişim anahtarı ve izleme geçmişi gönderilmez.</string>
+    <string name="rte_confirm">Twitch kimliğimi yayımla</string>
+    <string name="rte_pending">İstek kabul edildi. RTE listeyi güncellediğinde rozet görünecek.</string>
+    <string name="rte_publish_error">Yayın doğrulanamadı. Yeniden denemeden önce profilini kontrol et.</string>
+    <string name="rte_sign_in">RTE’ye giriş yap</string>
+    <string name="rte_connect">@%1$s olarak giriş yaptım · Arkadaşları yükle</string>
+    <string name="rte_explain">Tarayıcıda @%1$s olarak RTE’ye giriş yap. Twitch kimliğinle arkadaşları yüklemek için geri dönüp hesabı onayla.</string>
+    <string name="rte_unlink">Bu cihazda arkadaş bağlantısını kaldır</string>
+    <string name="rte_requests">İstekler: %1$d</string>
+    <string name="rte_need_login">Arkadaşları bağlamak için Xtra+ içinde Twitch’e giriş yap.</string>
 </resources>

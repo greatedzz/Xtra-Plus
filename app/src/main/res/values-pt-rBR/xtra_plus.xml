@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">Você está em modo silencioso. Restam %1$d s.</string>
     <string name="plus_banned_send">Você foi banido permanentemente deste chat e não pode enviar mensagens.</string>
     <string name="plus_timeout_unknown">Você foi silenciado. A Twitch não informou o tempo restante.</string>
+    <string name="rte_friends">ReYohoho · Amigos</string>
+    <string name="rte_badges">Emblemas ReYohoho</string>
+    <string name="rte_badges_summary">Exibir emblemas públicos antes dos nomes. Publique seu ID da Twitch separadamente em Seguindo.</string>
+    <string name="rte_counts">RTE: %1$d · Equipe: %2$d</string>
+    <string name="rte_manage">Amigos e pedidos · Adicionar amigo</string>
+    <string name="rte_profile">Meu perfil RTE</string>
+    <string name="rte_login">Entre no Xtra+ para publicar seu emblema. O RTE abre no navegador.</string>
+    <string name="rte_unavailable">Não foi possível carregar os emblemas RTE.</string>
+    <string name="rte_listed">Seu ID da Twitch está na lista.</string>
+    <string name="rte_publish">Mostrar meu emblema</string>
+    <string name="rte_notice">Seu ID da Twitch será enviado ao ReYohoho para a lista pública. Ocultar os emblemas não remove o registro. O token da Twitch e o histórico de visualização não são enviados.</string>
+    <string name="rte_confirm">Publicar meu ID da Twitch</string>
+    <string name="rte_pending">Pedido aceito. O emblema aparecerá quando o RTE atualizar a lista.</string>
+    <string name="rte_publish_error">Publicação não confirmada. Confira seu perfil antes de tentar novamente.</string>
+    <string name="rte_sign_in">Entrar no RTE</string>
+    <string name="rte_connect">Entrei como @%1$s · Carregar amigos</string>
+    <string name="rte_explain">Entre no RTE pelo navegador como @%1$s. Volte e confirme a conta para carregar amigos pelo ID da Twitch.</string>
+    <string name="rte_unlink">Desvincular amigos neste dispositivo</string>
+    <string name="rte_requests">Solicitações: %1$d</string>
+    <string name="rte_need_login">Entre na Twitch pelo Xtra+ para vincular amigos.</string>
 </resources>

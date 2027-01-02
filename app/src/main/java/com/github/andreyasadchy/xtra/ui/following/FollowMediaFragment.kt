@@ -64,8 +64,13 @@ class FollowMediaFragment : Fragment(), Scrollable, FragmentHost {
                     !TwitchApiHelper.getHelixHeaders(requireContext())[C.HEADER_TOKEN].isNullOrBlank()
             toolbar.setupWithNavController(navController, appBarConfiguration)
             toolbar.menu.findItem(R.id.login).title = if (isLoggedIn) getString(R.string.log_out) else getString(R.string.log_in)
+            toolbar.menu.findItem(R.id.rteFriends).isVisible = true
             toolbar.setOnMenuItemClickListener { menuItem ->
                 when (menuItem.itemId) {
+                    R.id.rteFriends -> {
+                        RteDialog().show(childFragmentManager, "rte")
+                        true
+                    }
                     R.id.search -> {
                         findNavController().navigate(SearchPagerFragmentDirections.actionGlobalSearchPagerFragment())
                         true

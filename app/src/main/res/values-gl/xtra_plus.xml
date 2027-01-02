@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">Estás en silencio. Quedan %1$d s.</string>
     <string name="plus_banned_send">Expulsáronte permanentemente deste chat e non podes enviar mensaxes.</string>
     <string name="plus_timeout_unknown">Estás en silencio. Twitch non indicou o tempo restante.</string>
+    <string name="rte_friends">ReYohoho · Amizades</string>
+    <string name="rte_badges">Insignias de ReYohoho</string>
+    <string name="rte_badges_summary">Amosar insignias públicas antes dos nomes. Podes publicar o ID de Twitch por separado en Seguindo.</string>
+    <string name="rte_counts">RTE: %1$d · Equipo: %2$d</string>
+    <string name="rte_manage">Amizades e solicitudes · Engadir</string>
+    <string name="rte_profile">O meu perfil de RTE</string>
+    <string name="rte_login">Inicia sesión en Xtra+ para publicar a insignia. RTE ábrese no navegador.</string>
+    <string name="rte_unavailable">Non se puideron cargar as insignias de RTE.</string>
+    <string name="rte_listed">O teu ID de Twitch está na lista.</string>
+    <string name="rte_publish">Amosar a miña insignia</string>
+    <string name="rte_notice">Enviarase o teu ID de Twitch a ReYohoho para a lista pública. Agochar as insignias non elimina o rexistro. Non se envían o token de Twitch nin o historial de visualización.</string>
+    <string name="rte_confirm">Publicar o meu ID de Twitch</string>
+    <string name="rte_pending">Solicitude aceptada. A insignia aparecerá cando RTE actualice a lista.</string>
+    <string name="rte_publish_error">Publicación sen confirmar. Revisa o perfil antes de tentalo de novo.</string>
+    <string name="rte_sign_in">Entrar en RTE</string>
+    <string name="rte_connect">Entrei como @%1$s · Cargar amizades</string>
+    <string name="rte_explain">Entra en RTE no navegador como @%1$s. Volve e confirma a conta para cargar amizades co ID de Twitch.</string>
+    <string name="rte_unlink">Desvincular amizades neste dispositivo</string>
+    <string name="rte_requests">Solicitudes: %1$d</string>
+    <string name="rte_need_login">Inicia sesión en Twitch desde Xtra+ para vincular amizades.</string>
 </resources>

@@ -331,7 +331,7 @@ private class PreviewSpan(
                 observed = transfer
                 monitor = launch {
                     // Short transfers and cache hits should never need a second decode.
-                    delay(300)
+                    delay(180)
                     while (isActive) {
                         val frame = transfer.firstFrame
                         if (frame != null) {
@@ -349,7 +349,7 @@ private class PreviewSpan(
                             progressLabel = next
                             view.invalidate()
                         }
-                        delay(300)
+                        delay(200)
                     }
                 }
             }

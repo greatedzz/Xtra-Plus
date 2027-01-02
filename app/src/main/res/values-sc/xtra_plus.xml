@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">Ses in silèntziu. Restant %1$d s.</string>
     <string name="plus_banned_send">T’ant bogadu pro semper dae custa tzarra e non podes imbiare messàgios.</string>
     <string name="plus_timeout_unknown">Ses in silèntziu. Twitch no at indicadu su tempus chi restat.</string>
+    <string name="rte_friends">ReYohoho · Amigos</string>
+    <string name="rte_badges">Insìgnias de ReYohoho</string>
+    <string name="rte_badges_summary">Ammustra sas insìgnias pùblicas antis de sos nùmenes. Podes publicare su ID de Twitch a parte in Sighidos.</string>
+    <string name="rte_counts">RTE: %1$d · Iscuadra: %2$d</string>
+    <string name="rte_manage">Amigos e rechestas · Agiunghe amigu</string>
+    <string name="rte_profile">Su profilu meu de RTE</string>
+    <string name="rte_login">Intra in Xtra+ pro publicare s’insìgnia. RTE s’aberit in su navigadore.</string>
+    <string name="rte_unavailable">Impossìbile carrigare sas insìgnias de RTE.</string>
+    <string name="rte_listed">Su ID tuo de Twitch est in sa lista.</string>
+    <string name="rte_publish">Ammustra s’insìgnia mea</string>
+    <string name="rte_notice">Su ID tuo de Twitch at a èssere imbiadu a ReYohoho pro sa lista pùblica. Cuare sas insìgnias non bogat sa registratzione. Su token de Twitch e sa cronologia de visione non s’imbian.</string>
+    <string name="rte_confirm">Pùblica su ID meu de Twitch</string>
+    <string name="rte_pending">Rechesta atzetada. S’insìgnia at a aparire a s’agiornamentu de sa lista RTE.</string>
+    <string name="rte_publish_error">Publicatzione non cunfirmada. Controlla su profilu antis de torrare a proare.</string>
+    <string name="rte_sign_in">Intra in RTE</string>
+    <string name="rte_connect">Intru comente @%1$s · Càrriga amigos</string>
+    <string name="rte_explain">Intra in RTE in su navigadore comente @%1$s. Torra e cunfirma su contu pro carrigare sos amigos cun su ID de Twitch.</string>
+    <string name="rte_unlink">Isculliga sos amigos in custu dispositivu</string>
+    <string name="rte_requests">Rechestas: %1$d</string>
+    <string name="rte_need_login">Intra in Twitch dae Xtra+ pro collegare sos amigos.</string>
 </resources>

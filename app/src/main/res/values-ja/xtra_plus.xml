@@ -98,4 +98,24 @@
     <string name="plus_timeout_left">タイムアウト中です。残り%1$d秒です。</string>
     <string name="plus_banned_send">このチャットから永久にBANされているため、メッセージを送信できません。</string>
     <string name="plus_timeout_unknown">タイムアウト中です。Twitchから残り時間の通知はありません。</string>
+    <string name="rte_friends">ReYohoho · フレンド</string>
+    <string name="rte_badges">ReYohoho バッジ</string>
+    <string name="rte_badges_summary">名前の前に公開バッジを表示します。自分の Twitch ID の公開は「フォロー中」で別途設定します。</string>
+    <string name="rte_counts">RTE：%1$d · スタッフ：%2$d</string>
+    <string name="rte_manage">フレンドと申請 · 追加</string>
+    <string name="rte_profile">自分の RTE プロフィール</string>
+    <string name="rte_login">バッジの公開には Xtra+ へのログインが必要です。RTE はブラウザで開きます。</string>
+    <string name="rte_unavailable">RTE バッジの取得に失敗しました。</string>
+    <string name="rte_listed">Twitch ID は登録済みです。</string>
+    <string name="rte_publish">自分のバッジを表示</string>
+    <string name="rte_notice">公開リストへの登録のため、Twitch ID を ReYohoho に送信します。表示をオフにしても登録は削除されません。Twitch トークンや視聴履歴は送信しません。</string>
+    <string name="rte_confirm">Twitch ID を公開</string>
+    <string name="rte_pending">申請を受け付けました。RTE のリスト更新後にバッジが表示されます。</string>
+    <string name="rte_publish_error">公開を確認できませんでした。再試行の前にプロフィールをご確認ください。</string>
+    <string name="rte_sign_in">RTE にログイン</string>
+    <string name="rte_connect">@%1$s でログイン済み · フレンドを取得</string>
+    <string name="rte_explain">ブラウザで @%1$s として RTE にログインし、戻ってアカウントを確認すると Twitch ID でフレンドを取得します。</string>
+    <string name="rte_unlink">この端末でフレンドの連携を解除</string>
+    <string name="rte_requests">申請：%1$d</string>
+    <string name="rte_need_login">フレンドの連携には Xtra+ で Twitch にログインしてください。</string>
 </resources>

@@ -663,4 +663,24 @@
     <string name="stopping_proxy">Stopping proxy</string>
     <string name="use_gql_recent_messages">Load recent messages from Twitch when logged in</string>
     <string name="plus_file_unavailable">File unavailable</string>
+    <string name="rte_friends">ReYohoho · Friends</string>
+    <string name="rte_badges">ReYohoho badges</string>
+    <string name="rte_badges_summary">Show public badges before names. Publishing your own Twitch ID is a separate action in Following.</string>
+    <string name="rte_counts">RTE badges: %1$d · Staff: %2$d</string>
+    <string name="rte_manage">Friends and requests · Add a friend</string>
+    <string name="rte_profile">My RTE profile</string>
+    <string name="rte_login">Sign in to Xtra+ to publish your badge. RTE opens in your browser.</string>
+    <string name="rte_unavailable">Unable to load the RTE badge list</string>
+    <string name="rte_listed">Your Twitch ID is on the badge list.</string>
+    <string name="rte_publish">Show my badge to RTE users</string>
+    <string name="rte_notice">Your Twitch ID will be sent to ReYohoho for its public badge list. Disabling badges here does not remove that entry. No Twitch token or viewing history is sent.</string>
+    <string name="rte_confirm">Publish my Twitch ID</string>
+    <string name="rte_pending">Request accepted. The badge will appear when RTE updates its list.</string>
+    <string name="rte_publish_error">Could not confirm publication. Check your profile before retrying.</string>
+    <string name="rte_sign_in">Sign in to RTE</string>
+    <string name="rte_connect">I signed in as @%1$s · Load friends</string>
+    <string name="rte_explain">Sign in to RTE in your browser as @%1$s. Return and confirm the account to load friends by Twitch ID.</string>
+    <string name="rte_unlink">Disconnect friends on this device</string>
+    <string name="rte_requests">Requests: %1$d</string>
+    <string name="rte_need_login">Sign in to Twitch in Xtra+ to connect friends.</string>
 </resources>

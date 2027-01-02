@@ -13,6 +13,31 @@ class PreviewTransferTest {
         Base64.getDecoder().decode(lines.first { it.startsWith("motion.gif ") }.substringAfter(' '))
     }
 
+    @Test fun smallGifShowsFirstFrameAtEightKiB() {
+        val transfer = PreviewTransfer()
+        val buffer = Buffer().write(gif.copyOf(8192))
+        transfer.inspect(buffer)
+        assertNotNull(transfer.firstFrame)
+        assertEquals(8192L, buffer.size)
+    }
+
+    @Test fun irregularReadsStillProbeAtThePrefixLimit() {
+        val transfer = PreviewTransfer()
+        // Insert a long GIF comment just before the first image.
+        val header = 13 + if (gif[10].toInt() and 128 != 0) 6 shl (gif[10].toInt() and 7) else 0
+        val stream = Buffer().write(gif, 0, header).writeByte(0x21).writeByte(0xfe)
+        repeat(1800) { stream.writeByte(255).write(ByteArray(255)) }
+        stream.writeByte(0).write(gif, header, gif.size - header).write(ByteArray(65536))
+        val buffer = Buffer().apply { write(stream, 300_000L) }
+        transfer.inspect(buffer)
+        assertNull(transfer.firstFrame)
+        assertTrue(transfer.probing)
+        buffer.write(stream, 524_288L - buffer.size)
+        transfer.inspect(buffer)
+        assertNotNull(transfer.firstFrame)
+        assertFalse(transfer.probing)
+    }
+
     @Test fun firstFrameDoesNotConsumeOrChangeOriginalStream() {
         for (size in listOf(160_000, 6_000_000)) {
             val bytes = gif.copyOf(size)

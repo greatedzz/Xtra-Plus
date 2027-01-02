@@ -9,6 +9,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
@@ -153,6 +155,8 @@ internal class PreviewDownloads(
 ) {
     private val scope = CoroutineScope(worker + SupervisorJob())
     private class Pending(val transfer: PreviewTransfer, val task: Deferred<PreviewData?>, var readers: Int = 0)
+    // Wait outside OkHttp so a backlog of large GIFs cannot occupy all three HTTP slots.
+    private val gifSlots = Semaphore(2)
     private val pending = mutableMapOf<String, Pending>()
 
     // Keep encoded bytes only. Each row needs its own animation and callback.
@@ -177,7 +181,11 @@ internal class PreviewDownloads(
                 val transfer = PreviewTransfer()
                 Pending(transfer, scope.async {
                     // Ignore rows that scroll offscreen before a network transfer is useful.
-                    delay(100)
+                    val extension = URI(url).rawPath.substringAfterLast('.', "").lowercase()
+                    delay(when (extension) {
+                        "jpg", "jpeg", "png" -> 50L
+                        else -> 100L
+                    })
                     withTimeoutOrNull(92_000) { download(url, transfer) }
                 })
             }.also { it.readers++ }
@@ -292,6 +300,16 @@ internal class PreviewDownloads(
 
     private suspend fun fetch(
         url: String, transfer: PreviewTransfer, kappa: Kappa? = null, allowPage: Boolean = false
+    ): Result? {
+        // Evaluate each validated target (including redirects), never the signed query.
+        if (URI(url).rawPath.endsWith(".gif", ignoreCase = true)) {
+            return gifSlots.withPermit { fetchNow(url, transfer, kappa, allowPage) }
+        }
+        return fetchNow(url, transfer, kappa, allowPage)
+    }
+
+    private suspend fun fetchNow(
+        url: String, transfer: PreviewTransfer, kappa: Kappa?, allowPage: Boolean
     ): Result? = suspendCancellableCoroutine { continuation ->
         val request = Request.Builder().url(url)
         if (kappa != null) request.header("Accept", if (allowPage) Kappa.ACCEPT + ", text/html" else Kappa.ACCEPT)
