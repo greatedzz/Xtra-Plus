@@ -74,6 +74,7 @@ internal class RteFriendsAdapter(private val openStream: (Stream) -> Unit) : Lis
             if (friend.avatar != null) {
                 request = context.imageLoader.enqueue(
                     ImageRequest.Builder(context).data(friend.avatar)
+                        .listener(onSuccess = { _, _ -> ui.initial.text = "" })
                         .transformations(CircleCropTransformation()).target(ui.avatar).build()
                 )
             }
