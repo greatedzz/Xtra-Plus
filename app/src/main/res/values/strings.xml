@@ -681,6 +681,8 @@
     <string name="rte_connect">I signed in as @%1$s · Load friends</string>
     <string name="rte_explain">Sign in to RTE in your browser as @%1$s. Return and confirm the account to load friends by Twitch ID.</string>
     <string name="rte_unlink">Disconnect friends on this device</string>
+    <string name="rte_count">Friends (%1$d)</string>
+    <string name="rte_offline">Offline</string>
     <string name="rte_requests">Requests: %1$d</string>
     <string name="rte_need_login">Sign in to Twitch in Xtra+ to connect friends.</string>
 </resources>

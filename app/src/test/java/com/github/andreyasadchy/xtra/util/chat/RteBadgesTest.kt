@@ -11,6 +11,8 @@ import com.github.andreyasadchy.xtra.XtraApp
 import com.github.andreyasadchy.xtra.databinding.DialogRteBinding
 import com.github.andreyasadchy.xtra.model.chat.Image
 import com.github.andreyasadchy.xtra.ui.following.RteAccount
+import com.github.andreyasadchy.xtra.ui.following.RteFriendsAdapter
+import org.json.JSONObject
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.tokenPrefs
 import kotlinx.coroutines.async
@@ -154,8 +156,8 @@ class RteBadgesTest {
             replies.add(200 to """[{"login":"first","is_online":false},{"display_name":"Второй","login":"second","is_online":true}]""")
             replies.add(200 to """{"count":3}""")
             val result = account.sync("42", confirm = true)!!
-            assertEquals(listOf("Второй (@second)"), result.online)
-            assertEquals(listOf("first"), result.offline)
+            assertEquals(listOf("Второй", "first"), result.entries.map { it.name })
+            assertEquals(listOf(true, false), result.entries.map { it.online })
             assertEquals(3, result.pending)
             assertTrue(account.linked("42"))
             prefs.edit().putString(C.USER_ID, "55").commit()
@@ -165,7 +167,7 @@ class RteBadgesTest {
             replies.add(200 to "[]")
             replies.add(503 to "")
             val refreshed = RteAccount(app, RteBadges(client)).sync("42")!!
-            assertTrue(refreshed.online.isEmpty() && refreshed.offline.isEmpty())
+            assertTrue(refreshed.entries.isEmpty())
             assertNull(refreshed.pending)
             account.unlink()
             assertNull(account.sync("42"))
@@ -175,6 +177,88 @@ class RteBadgesTest {
         } finally {
             prefs.edit().clear().commit()
         }
+    }
+
+    @Test fun avatarAndChannelsFollowTheCurrentPresenceOnly() = runBlocking {
+        val api = RteBadges(client)
+        val picture = "https://static-cdn.jtvnw.net/jtv_user_pictures/test-profile_image-70x70.png"
+        replies.add(200 to """[
+            {"login":"away","is_online":false,"channels":[{"channel_login":"old"}]},
+            {"login":"friend","display_name":"Друг","profile_image_url":"$picture","is_online":true,
+                "channels":[{"channel_login":"one","channel_display_name":"One"},
+                            null,{},{"channel_login":"two","channel_display_name":null},{"channel_login":"one","channel_display_name":"One"}]},
+            {"login":"private","is_online":true,"channels":null,"profile_image_url":"https://example.org/a.png"},
+            {"login":"empty","display_name":null,"is_online":false}
+        ]""")
+        replies.add(200 to """{"count":2}""")
+        val list = api.friends("42")!!
+        assertEquals(2, list.pending)
+        assertEquals(listOf("friend", "private", "away", "empty"), list.entries.map { it.login })
+        val first = list.entries.first()
+        assertEquals("Друг", first.name)
+        assertEquals(picture, first.avatar)
+        assertEquals(listOf(RteChannel("one", "One"), RteChannel("two", "two")), first.channels)
+        assertTrue(list.entries[1].online)
+        assertNull(list.entries[1].avatar)
+        assertTrue(list.entries.drop(1).all { it.channels.isEmpty() })
+        assertEquals("empty", list.entries.last().name)
+        assertEquals(2, requests.size)
+    }
+
+    @Test fun onlyValidChannelLoginsCanStartStreams() {
+        val friend = RteFriend.parse(JSONObject("""{"login":"friend","is_online":true,"channels":[
+            {"channel_login":"https://example.org"},
+            {"channel_login":"bad/name"},
+            {"channel_display_name":"Only a name"},
+            {"channel_login":"Test_1","channel_display_name":"Канал"},
+            {"channel_login":"test_1"},
+            {"channel_login":"abc?token=test"},
+            {"channel_login":null}]}"""))!!
+        assertEquals(listOf(RteChannel("test_1", "Канал")), friend.channels)
+    }
+
+    @Test fun untrustedAvatarsAreIgnoredWithoutDroppingFriends() {
+        for (host in listOf("127.0.0.1", "static-cdn.jtvnw.net.example.org", "static-cdn.jtvnw.net:8080",
+                "user@static-cdn.jtvnw.net", "static-cdn.jtvnw.net/other")) {
+            val item = JSONObject().put("login", "user").put("profile_image_url", "https://$host/jtv_user_pictures/a.png")
+            assertNull(RteFriend.parse(item)!!.avatar)
+        }
+    }
+
+    @Test fun reusedRowClearsPreviousPhotoChannelAndOnlineIndicator() {
+        val context = ContextThemeWrapper(RuntimeEnvironment.getApplication(), R.style.DarkTheme)
+        val streams = mutableListOf<com.github.andreyasadchy.xtra.model.ui.Stream>()
+        val adapter = RteFriendsAdapter { streams.add(it) }
+        val holder = adapter.onCreateViewHolder(android.widget.FrameLayout(context), 0)
+        val row = holder.itemView
+        val status = row.findViewById<TextView>(R.id.activityLabel)
+        val avatar = row.findViewById<android.widget.ImageView>(R.id.avatar)
+        val presence = row.findViewById<android.view.View>(R.id.presence)
+        val user = RteFriend("viewer", "Зритель", null, true, listOf(RteChannel("first", "First"), RteChannel("second", "Второй")))
+        val neutral = status.currentTextColor
+        holder.bind(user)
+        assertTrue(presence.isActivated)
+        val channels = row.findViewById<android.widget.LinearLayout>(R.id.channelList)
+        assertEquals(2, channels.childCount)
+        assertEquals("Второй", (channels.getChildAt(1) as TextView).text.toString())
+        assertTrue(channels.getChildAt(1).performClick())
+        assertTrue(channels.getChildAt(0).performClick())
+        assertEquals(listOf("second", "first"), streams.map { it.channelLogin })
+        assertEquals("Второй", streams.first().channelName)
+        avatar.setImageDrawable(android.graphics.drawable.ColorDrawable(android.graphics.Color.RED))
+        holder.bind(RteFriend("new", "Друг", null, false, emptyList()))
+        assertNull(avatar.drawable)
+        assertEquals(0, channels.childCount)
+        assertEquals("Д", row.findViewById<TextView>(R.id.initial).text.toString())
+        assertFalse(presence.isActivated)
+        assertEquals("Не в сети", status.text.toString())
+        assertEquals(neutral, status.currentTextColor)
+        holder.bind(user.copy(channels = emptyList()))
+        assertTrue(presence.isActivated)
+        assertEquals("Онлайн", status.text.toString())
+        assertEquals(0, channels.childCount)
+        assertFalse(status.isClickable)
+        adapter.onViewRecycled(holder)
     }
 
     @Test fun switchingAccountDuringSyncDoesNotSaveOldFriends() = runBlocking {
@@ -205,6 +289,8 @@ class RteBadgesTest {
             if (tag != "en") assertNotEquals(tag, "My RTE profile", local.getString(R.string.rte_profile))
             assertTrue(tag, "Twitch" in notice && "ReYohoho" in notice)
             assertTrue(tag, local.getString(R.string.rte_counts, 100, 5).isNotBlank())
+            assertTrue(tag, local.getString(R.string.rte_count, 4).isNotBlank())
+            assertTrue(tag, local.getString(R.string.rte_offline).isNotBlank())
         }
     }
 

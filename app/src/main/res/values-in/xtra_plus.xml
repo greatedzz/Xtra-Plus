@@ -116,6 +116,8 @@
     <string name="rte_connect">Masuk sebagai @%1$s · Muat teman</string>
     <string name="rte_explain">Masuk ke RTE di browser sebagai @%1$s. Kembali dan konfirmasi akun untuk memuat teman dengan ID Twitch.</string>
     <string name="rte_unlink">Putuskan tautan teman di perangkat ini</string>
+    <string name="rte_count">Teman (%1$d)</string>
+    <string name="rte_offline">Luring</string>
     <string name="rte_requests">Permintaan: %1$d</string>
     <string name="rte_need_login">Masuk ke Twitch melalui Xtra+ untuk menghubungkan teman.</string>
 </resources>

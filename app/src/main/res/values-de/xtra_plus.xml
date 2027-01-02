@@ -116,6 +116,8 @@
     <string name="rte_connect">Als @%1$s angemeldet · Freunde laden</string>
     <string name="rte_explain">Melde dich im Browser als @%1$s bei RTE an. Kehre zurück und bestätige das Konto, um Freunde per Twitch-ID zu laden.</string>
     <string name="rte_unlink">Freunde auf diesem Gerät trennen</string>
+    <string name="rte_count">Freunde (%1$d)</string>
+    <string name="rte_offline">Offline</string>
     <string name="rte_requests">Anfragen: %1$d</string>
     <string name="rte_need_login">Melde dich in Xtra+ bei Twitch an, um Freunde zu verbinden.</string>
 </resources>

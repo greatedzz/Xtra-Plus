@@ -9,8 +9,13 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.github.andreyasadchy.xtra.R
 import com.github.andreyasadchy.xtra.databinding.DialogRteBinding
+import com.github.andreyasadchy.xtra.databinding.RteHeaderBinding
+import com.github.andreyasadchy.xtra.ui.main.MainActivity
 import com.github.andreyasadchy.xtra.util.C
 import com.github.andreyasadchy.xtra.util.chat.RteBadges
 import com.github.andreyasadchy.xtra.util.getAlertDialogBuilder
@@ -29,6 +34,11 @@ class RteDialog : DialogFragment() {
         reload?.invoke()
     }
 
+    override fun onPause() {
+        syncJob?.cancel()
+        super.onPause()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString("pendingId", pendingId)
@@ -42,13 +52,28 @@ class RteDialog : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val context = requireContext()
-        val ui = DialogRteBinding.inflate(layoutInflater)
+        val scroll = RecyclerView(context).apply {
+            layoutManager = LinearLayoutManager(context)
+            itemAnimator = null
+        }
+        val header = RteHeaderBinding.inflate(layoutInflater, scroll, false)
+        val ui = DialogRteBinding.inflate(layoutInflater, scroll, false)
         val badges = RteBadges.shared
         val account = RteAccount(context, badges)
         val id = account.id
+        var opening = false
+        val friends = RteFriendsAdapter { stream ->
+            val main = activity as? MainActivity
+            if (main != null && isResumed && !isStateSaved && !opening && id != null && account.linked(id)) {
+                opening = true
+                dismiss()
+                main.startStream(stream)
+            }
+        }
+        scroll.adapter = ConcatAdapter(RteSection(header.root), friends, RteSection(ui.root))
         val name = context.tokenPrefs().getString(C.USERNAME, null) ?: id.orEmpty()
         pendingId = savedInstanceState?.getString("pendingId")?.takeIf { it == id }
-        ui.account.text = if (id == null) getString(R.string.rte_login) else "@$name"
+        header.account.text = if (id == null) getString(R.string.rte_login) else "@$name"
 
         // ACTION_VIEW reuses the browser's own session. A return is not proof of identity.
         ui.profile.setOnClickListener { open("https://ext.rte.net.ru/account") }
@@ -58,12 +83,12 @@ class RteDialog : DialogFragment() {
 
         fun updateFriends(confirm: Boolean = false) {
             syncJob?.cancel()
-            ui.roster.text = ""
+            if (id == null || !account.linked(id)) friends.submitList(null)
             if (id == null || account.id != id) {
                 ui.friends.isVisible = false
                 ui.connect.isVisible = false
                 ui.unlink.isVisible = false
-                ui.friendStatus.setText(R.string.rte_need_login)
+                header.friendStatus.setText(R.string.rte_need_login)
                 return
             }
             val linked = account.linked(id)
@@ -74,31 +99,45 @@ class RteDialog : DialogFragment() {
             ui.connect.isEnabled = true
             ui.connect.text = getString(R.string.rte_connect, name)
             if (!linked && !confirm) {
-                ui.friendStatus.text = getString(R.string.rte_explain, name)
+                header.friendStatus.text = getString(R.string.rte_explain, name)
                 return
             }
-            ui.friendStatus.setText(R.string.loading)
+            if (friends.currentList.isEmpty()) header.friendStatus.setText(R.string.loading)
             ui.connect.isEnabled = false
             syncJob = lifecycleScope.launch {
-                val list = account.sync(id, confirm)
-                if (!isAdded || id != account.id) return@launch
-                ui.connect.isEnabled = true
-                if (list == null) {
-                    ui.friendStatus.setText(R.string.connection_error)
-                    return@launch
+                var authorize = confirm
+                while (true) {
+                    val list = account.sync(id, authorize)
+                    if (!isAdded) return@launch
+                    if (account.id != id) {
+                        friends.submitList(null)
+                        dismissAllowingStateLoss()
+                        return@launch
+                    }
+                    ui.connect.isEnabled = true
+                    if (list == null) {
+                        header.friendStatus.setText(R.string.connection_error)
+                        if (!account.linked(id)) return@launch
+                    } else {
+                        pendingId = null
+                        ui.friends.setText(R.string.rte_manage)
+                        ui.unlink.isVisible = true
+                        ui.connect.isVisible = false
+                        header.friendStatus.text = buildString {
+                            append(getString(R.string.rte_count, list.entries.size))
+                            list.pending?.let { append(" · ").append(getString(R.string.rte_requests, it)) }
+                        }
+                        friends.submitList(list.entries)
+                    }
+                    // Refresh only while visible. A refresh never grants consent.
+                    authorize = false
+                    delay(60_000)
+                    if (!account.linked(id)) {
+                        friends.submitList(null)
+                        dismissAllowingStateLoss()
+                        return@launch
+                    }
                 }
-                pendingId = null
-                ui.friends.setText(R.string.rte_manage)
-                ui.unlink.isVisible = true
-                ui.connect.isVisible = false
-                ui.friendStatus.text = buildString {
-                    append(getString(R.string.rte_friends)).append(" · ").append(list.online.size + list.offline.size)
-                    list.pending?.let { append(" · ").append(getString(R.string.rte_requests, it)) }
-                }
-                ui.roster.text = buildList {
-                    if (list.online.isNotEmpty()) add(getString(R.string.online) + "\n" + list.online.joinToString("\n") { "●  $it" })
-                    if (list.offline.isNotEmpty()) add(getString(R.string.offline) + "\n" + list.offline.joinToString("\n") { "○  $it" })
-                }.joinToString("\n\n")
             }
         }
         reload = { updateFriends() }
@@ -153,7 +192,7 @@ class RteDialog : DialogFragment() {
                 }
             }
         }
-        return context.getAlertDialogBuilder().setTitle(R.string.rte_friends).setView(ui.root)
+        return context.getAlertDialogBuilder().setTitle(R.string.rte_friends).setView(scroll)
             .setNegativeButton(android.R.string.cancel, null).create()
     }
 

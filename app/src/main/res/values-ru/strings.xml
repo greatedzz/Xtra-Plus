@@ -661,6 +661,8 @@
     <string name="rte_connect">Я вошёл как @%1$s · Загрузить друзей</string>
     <string name="rte_explain">Войдите на сайт RTE в браузере как @%1$s. Вернитесь и подтвердите аккаунт, чтобы загрузить друзей по Twitch ID.</string>
     <string name="rte_unlink">Отвязать друзей на этом устройстве</string>
+    <string name="rte_count">Друзья (%1$d)</string>
+    <string name="rte_offline">Не в сети</string>
     <string name="rte_requests">Заявки: %1$d</string>
     <string name="rte_need_login">Чтобы подключить друзей, войдите в Twitch в приложении Xtra+.</string>
 </resources>

@@ -116,6 +116,8 @@
     <string name="rte_connect">已使用 @%1$s 登入 · 載入好友</string>
     <string name="rte_explain">在瀏覽器中使用 @%1$s 登入 RTE。返回並確認帳號後，會透過 Twitch ID 載入好友。</string>
     <string name="rte_unlink">在此裝置上解除好友連結</string>
+    <string name="rte_count">好友 (%1$d)</string>
+    <string name="rte_offline">離線</string>
     <string name="rte_requests">申請：%1$d</string>
     <string name="rte_need_login">在 Xtra+ 中登入 Twitch 以連結好友。</string>
 </resources>

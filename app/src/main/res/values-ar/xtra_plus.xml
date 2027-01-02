@@ -116,6 +116,8 @@
     <string name="rte_connect">سجلت الدخول باسم @%1$s · تحميل الأصدقاء</string>
     <string name="rte_explain">سجّل الدخول إلى RTE في المتصفح باسم @%1$s. ارجع وأكّد الحساب لتحميل الأصدقاء عبر معرّف Twitch.</string>
     <string name="rte_unlink">إلغاء ربط الأصدقاء على هذا الجهاز</string>
+    <string name="rte_count">الأصدقاء (%1$d)</string>
+    <string name="rte_offline">غير متصل</string>
     <string name="rte_requests">الطلبات: %1$d</string>
     <string name="rte_need_login">سجّل الدخول إلى Twitch في Xtra+ لربط الأصدقاء.</string>
 </resources>

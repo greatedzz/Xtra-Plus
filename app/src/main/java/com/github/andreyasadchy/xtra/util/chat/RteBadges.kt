@@ -177,19 +177,16 @@ internal class RteBadges(
         require(validId(id))
         val response = getJson("ext/friends/$id") ?: return@withContext null
         val list = runCatching { JSONArray(response) }.getOrNull() ?: return@withContext null
-        val names = LinkedHashMap<String, Boolean>()
+        val entries = LinkedHashMap<String, RteFriend>()
         for (i in 0 until list.length()) {
-            val item = list.optJSONObject(i) ?: continue
-            val login = item.optString("login").takeIf { it.isNotBlank() && it != "null" } ?: continue
-            val display = item.optString("display_name").takeIf { it.isNotBlank() && it != "null" } ?: login
-            val name = if (display.equals(login, true)) display else "$display (@$login)"
-            names[name.filterNot { it.isISOControl() }.take(100)] = item.optBoolean("is_online")
+            val friend = RteFriend.parse(list.optJSONObject(i) ?: continue) ?: continue
+            entries[friend.login.lowercase()] = friend
         }
-        if (names.isEmpty() && list.length() != 0) return@withContext null
+        if (entries.isEmpty() && list.length() != 0) return@withContext null
         val pending = getJson("ext/friends/requests/count/$id")?.let {
             runCatching { JSONObject(it).getInt("count") }.getOrNull()?.takeIf { n -> n >= 0 }
         }
-        RteFriends(names.filterValues { it }.keys.toList(), names.filterValues { !it }.keys.toList(), pending)
+        RteFriends(entries.values.sortedByDescending { it.online }, pending)
     }
 
     /** Called only after confirming publication for the account currently signed in to Xtra+. */
@@ -200,4 +197,46 @@ internal class RteBadges(
     }
 }
 
-internal data class RteFriends(val online: List<String>, val offline: List<String>, val pending: Int?)
+internal data class RteFriends(val entries: List<RteFriend>, val pending: Int?)
+
+internal data class RteChannel(val login: String, val name: String)
+
+internal data class RteFriend(
+    val login: String,
+    val name: String,
+    val avatar: String?,
+    val online: Boolean,
+    val channels: List<RteChannel>,
+) {
+    companion object {
+        private val twitchLogin = Regex("[a-zA-Z0-9_]{1,25}")
+        private fun JSONObject.label(key: String) = (opt(key) as? String)
+            ?.filterNot { it.isISOControl() }?.trim()?.take(100)?.takeIf { it.isNotBlank() && it != "null" }
+
+        // Only accept Twitch profile pictures, never arbitrary URLs supplied by a roster.
+        private fun avatar(raw: String?): String? {
+            val url = raw?.takeIf { it.length <= 2048 }?.toHttpUrlOrNull() ?: return null
+            if (!url.isHttps || url.host != "static-cdn.jtvnw.net" || url.port != 443 ||
+                url.username.isNotEmpty() || url.password.isNotEmpty() || url.fragment != null) return null
+            return raw.takeIf { url.encodedPath.startsWith("/jtv_user_pictures/") ||
+                url.encodedPath.startsWith("/user-default-pictures-uv/") }
+        }
+
+        fun parse(item: JSONObject): RteFriend? {
+            val login = item.label("login") ?: return null
+            val online = item.optBoolean("is_online")
+            val watching = item.optJSONArray("channels")?.takeIf { online }
+            val channels = linkedMapOf<String, RteChannel>()
+            if (watching != null) for (i in 0 until watching.length()) {
+                val channel = watching.optJSONObject(i) ?: continue
+                // Only Twitch logins can be playback targets. Never navigate to an RTE-provided URL.
+                val slug = (channel.opt("channel_login") as? String)?.takeIf(twitchLogin::matches)
+                    ?.lowercase() ?: continue
+                val name = channel.label("channel_display_name") ?: slug
+                if (slug !in channels) channels[slug] = RteChannel(slug, name)
+            }
+            return RteFriend(login, item.label("display_name") ?: login,
+                avatar(item.opt("profile_image_url") as? String), online, channels.values.toList())
+        }
+    }
+}

@@ -116,6 +116,8 @@
     <string name="rte_connect">Entrei como @%1$s · Carregar amigos</string>
     <string name="rte_explain">Entre no RTE pelo navegador como @%1$s. Volte e confirme a conta para carregar amigos pelo ID da Twitch.</string>
     <string name="rte_unlink">Desvincular amigos neste dispositivo</string>
+    <string name="rte_count">Amigos (%1$d)</string>
+    <string name="rte_offline">Offline</string>
     <string name="rte_requests">Solicitações: %1$d</string>
     <string name="rte_need_login">Entre na Twitch pelo Xtra+ para vincular amigos.</string>
 </resources>

@@ -116,6 +116,8 @@
     <string name="rte_connect">@%1$s でログイン済み · フレンドを取得</string>
     <string name="rte_explain">ブラウザで @%1$s として RTE にログインし、戻ってアカウントを確認すると Twitch ID でフレンドを取得します。</string>
     <string name="rte_unlink">この端末でフレンドの連携を解除</string>
+    <string name="rte_count">フレンド (%1$d)</string>
+    <string name="rte_offline">オフライン</string>
     <string name="rte_requests">申請：%1$d</string>
     <string name="rte_need_login">フレンドの連携には Xtra+ で Twitch にログインしてください。</string>
 </resources>

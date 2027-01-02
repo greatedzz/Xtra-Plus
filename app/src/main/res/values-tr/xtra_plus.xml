@@ -116,6 +116,8 @@
     <string name="rte_connect">@%1$s olarak giriş yaptım · Arkadaşları yükle</string>
     <string name="rte_explain">Tarayıcıda @%1$s olarak RTE’ye giriş yap. Twitch kimliğinle arkadaşları yüklemek için geri dönüp hesabı onayla.</string>
     <string name="rte_unlink">Bu cihazda arkadaş bağlantısını kaldır</string>
+    <string name="rte_count">Arkadaşlar (%1$d)</string>
+    <string name="rte_offline">Çevrimdışı</string>
     <string name="rte_requests">İstekler: %1$d</string>
     <string name="rte_need_login">Arkadaşları bağlamak için Xtra+ içinde Twitch’e giriş yap.</string>
 </resources>
