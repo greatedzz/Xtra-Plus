@@ -17,18 +17,6 @@
         android:textAllCaps="false"
         android:text="@string/rte_manage" />
     <Button
-        android:id="@+id/profile"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAllCaps="false"
-        android:text="@string/rte_profile" />
-    <TextView
-        android:id="@+id/status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="8dp" android:paddingBottom="8dp"
-        android:text="@string/loading" />
-    <Button
         android:id="@+id/unlink"
         style="?attr/borderlessButtonStyle"
         android:layout_width="match_parent"

@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · الأصدقاء</string>
     <string name="rte_badges">شارات ReYohoho</string>
     <string name="rte_badges_summary">عرض الشارات العامة قبل الأسماء. يمكنك نشر معرّف Twitch بشكل منفصل من قسم المتابَعون.</string>
-    <string name="rte_counts">شارات RTE: %1$d · الفريق: %2$d</string>
     <string name="rte_manage">الأصدقاء والطلبات · إضافة صديق</string>
-    <string name="rte_profile">ملفي على RTE</string>
     <string name="rte_login">سجّل الدخول إلى Xtra+ لنشر شارتك. يفتح RTE في المتصفح.</string>
-    <string name="rte_unavailable">تعذّر تحميل شارات RTE.</string>
-    <string name="rte_listed">معرّف Twitch الخاص بك موجود في القائمة.</string>
     <string name="rte_publish">إظهار شارتي</string>
     <string name="rte_notice">سيُرسل معرّف Twitch إلى ReYohoho لإدراجه في القائمة العامة. إخفاء الشارات لا يزيل المعرّف. لن يُرسل رمز Twitch أو سجل المشاهدة.</string>
     <string name="rte_confirm">نشر معرّف Twitch الخاص بي</string>

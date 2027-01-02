@@ -666,12 +666,8 @@
     <string name="rte_friends">ReYohoho · Friends</string>
     <string name="rte_badges">ReYohoho badges</string>
     <string name="rte_badges_summary">Show public badges before names. Publishing your own Twitch ID is a separate action in Following.</string>
-    <string name="rte_counts">RTE badges: %1$d · Staff: %2$d</string>
     <string name="rte_manage">Friends and requests · Add a friend</string>
-    <string name="rte_profile">My RTE profile</string>
     <string name="rte_login">Sign in to Xtra+ to publish your badge. RTE opens in your browser.</string>
-    <string name="rte_unavailable">Unable to load the RTE badge list</string>
-    <string name="rte_listed">Your Twitch ID is on the badge list.</string>
     <string name="rte_publish">Show my badge to RTE users</string>
     <string name="rte_notice">Your Twitch ID will be sent to ReYohoho for its public badge list. Disabling badges here does not remove that entry. No Twitch token or viewing history is sent.</string>
     <string name="rte_confirm">Publish my Twitch ID</string>

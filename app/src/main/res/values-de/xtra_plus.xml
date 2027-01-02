@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · Freunde</string>
     <string name="rte_badges">ReYohoho-Abzeichen</string>
     <string name="rte_badges_summary">Öffentliche Abzeichen vor Namen anzeigen. Die eigene Twitch-ID lässt sich separat unter „Folge ich“ veröffentlichen.</string>
-    <string name="rte_counts">RTE: %1$d · Team: %2$d</string>
     <string name="rte_manage">Freunde, Anfragen und Hinzufügen</string>
-    <string name="rte_profile">Mein RTE-Profil</string>
     <string name="rte_login">Für ein eigenes Abzeichen bei Xtra+ anmelden. RTE öffnet sich im Browser.</string>
-    <string name="rte_unavailable">RTE-Abzeichen konnten nicht geladen werden.</string>
-    <string name="rte_listed">Deine Twitch-ID ist in der Liste.</string>
     <string name="rte_publish">Mein Abzeichen anzeigen</string>
     <string name="rte_notice">Deine Twitch-ID wird an ReYohoho für die öffentliche Liste gesendet. Abschalten entfernt den Eintrag nicht. Twitch-Token und Wiedergabeverlauf werden nicht gesendet.</string>
     <string name="rte_confirm">Meine Twitch-ID veröffentlichen</string>

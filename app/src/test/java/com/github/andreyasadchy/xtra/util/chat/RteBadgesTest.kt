@@ -279,16 +279,15 @@ class RteBadgesTest {
         }
     }
 
-    @Test fun profileAndPublicationLabelsAreLocalized() {
+    @Test fun friendsAndPublicationLabelsAreLocalized() {
         val app = RuntimeEnvironment.getApplication()
         for (tag in listOf("en", "ru", "ar", "de", "es", "fr", "gl", "id", "it", "ja", "pt-BR", "sc", "tr", "zh-CN", "zh-TW")) {
             val configuration = android.content.res.Configuration(app.resources.configuration)
             configuration.setLocale(java.util.Locale.forLanguageTag(tag))
             val local = app.createConfigurationContext(configuration)
             val notice = local.getString(R.string.rte_notice)
-            if (tag != "en") assertNotEquals(tag, "My RTE profile", local.getString(R.string.rte_profile))
+            if (tag != "en") assertNotEquals(tag, "Sign in to RTE", local.getString(R.string.rte_sign_in))
             assertTrue(tag, "Twitch" in notice && "ReYohoho" in notice)
-            assertTrue(tag, local.getString(R.string.rte_counts, 100, 5).isNotBlank())
             assertTrue(tag, local.getString(R.string.rte_count, 4).isNotBlank())
             assertTrue(tag, local.getString(R.string.rte_offline).isNotBlank())
         }
@@ -299,7 +298,11 @@ class RteBadgesTest {
         val menu = PopupMenu(context, TextView(context)).also { it.inflate(R.menu.top_menu) }
         assertFalse(menu.menu.findItem(R.id.rteFriends).isVisible)
         val ui = DialogRteBinding.inflate(LayoutInflater.from(context))
-        assertEquals("Мой профиль RTE", ui.profile.text.toString())
+        // The signed-in footer contains just management and unlink for an existing badge.
+        ui.unlink.visibility = android.view.View.VISIBLE
+        val visible = (0 until ui.root.childCount).map(ui.root::getChildAt)
+            .filter { it.visibility == android.view.View.VISIBLE }
+        assertEquals(listOf(ui.friends, ui.unlink), visible)
         assertTrue(ui.friends.text.contains("Добавить друга"))
         assertEquals(android.view.View.GONE, ui.publish.visibility)
     }

@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · フレンド</string>
     <string name="rte_badges">ReYohoho バッジ</string>
     <string name="rte_badges_summary">名前の前に公開バッジを表示します。自分の Twitch ID の公開は「フォロー中」で別途設定します。</string>
-    <string name="rte_counts">RTE：%1$d · スタッフ：%2$d</string>
     <string name="rte_manage">フレンドと申請 · 追加</string>
-    <string name="rte_profile">自分の RTE プロフィール</string>
     <string name="rte_login">バッジの公開には Xtra+ へのログインが必要です。RTE はブラウザで開きます。</string>
-    <string name="rte_unavailable">RTE バッジの取得に失敗しました。</string>
-    <string name="rte_listed">Twitch ID は登録済みです。</string>
     <string name="rte_publish">自分のバッジを表示</string>
     <string name="rte_notice">公開リストへの登録のため、Twitch ID を ReYohoho に送信します。表示をオフにしても登録は削除されません。Twitch トークンや視聴履歴は送信しません。</string>
     <string name="rte_confirm">Twitch ID を公開</string>

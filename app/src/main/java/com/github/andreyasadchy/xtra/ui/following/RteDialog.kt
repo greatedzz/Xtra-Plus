@@ -76,7 +76,6 @@ class RteDialog : DialogFragment() {
         header.account.text = if (id == null) getString(R.string.rte_login) else "@$name"
 
         // ACTION_VIEW reuses the browser's own session. A return is not proof of identity.
-        ui.profile.setOnClickListener { open("https://ext.rte.net.ru/account") }
         ui.friends.setOnClickListener {
             if (open("https://ext.rte.net.ru/friends") && id != null && !account.linked(id)) pendingId = id
         }
@@ -148,24 +147,15 @@ class RteDialog : DialogFragment() {
             updateFriends()
         }
 
-        fun render(accepted: Boolean = false) {
-            val roster = badges.roster.value
-            val listed = id != null && id in roster.users
-            val count = if (roster.users.isEmpty()) getString(R.string.rte_unavailable)
-                else getString(R.string.rte_counts, roster.users.size, roster.staff.size)
-            ui.status.text = when {
-                listed -> count + "\n" + getString(R.string.rte_listed)
-                accepted -> getString(R.string.rte_pending)
-                else -> count
-            }
-            ui.publish.isVisible = id != null && !listed && !accepted
+        fun renderPublication() {
+            ui.publish.isVisible = id != null && id == account.id && id !in badges.roster.value.users
             ui.publish.isEnabled = true
             ui.publish.setText(R.string.rte_publish)
             ui.notice.isVisible = false
         }
-        lifecycleScope.launch {
+        if (id != null) lifecycleScope.launch {
             badges.refresh()
-            if (isAdded) render()
+            if (isAdded) renderPublication()
         }
         ui.publish.setOnClickListener {
             if (id == null || id != account.id) {
@@ -182,13 +172,14 @@ class RteDialog : DialogFragment() {
             lifecycleScope.launch {
                 if (badges.publish(id)) {
                     if (!isAdded) return@launch
-                    render(accepted = true)
+                    ui.publish.isVisible = false
+                    ui.notice.isVisible = false
+                    Toast.makeText(context, R.string.rte_pending, Toast.LENGTH_SHORT).show()
                     delay(5_000)
                     badges.refresh(force = true)
-                    if (isAdded) render(accepted = true)
                 } else if (isAdded) {
-                    render()
-                    ui.status.setText(R.string.rte_publish_error)
+                    renderPublication()
+                    Toast.makeText(context, R.string.rte_publish_error, Toast.LENGTH_SHORT).show()
                 }
             }
         }

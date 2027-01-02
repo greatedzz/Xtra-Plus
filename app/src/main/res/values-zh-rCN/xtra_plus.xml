@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · 好友</string>
     <string name="rte_badges">ReYohoho 徽章</string>
     <string name="rte_badges_summary">在昵称前显示公开徽章。可在“关注”中单独公开自己的 Twitch ID。</string>
-    <string name="rte_counts">RTE：%1$d · 工作人员：%2$d</string>
     <string name="rte_manage">好友和申请 · 添加好友</string>
-    <string name="rte_profile">我的 RTE 个人资料</string>
     <string name="rte_login">请登录 Xtra+ 以公开徽章。RTE 将在浏览器中打开。</string>
-    <string name="rte_unavailable">无法加载 RTE 徽章。</string>
-    <string name="rte_listed">你的 Twitch ID 已在列表中。</string>
     <string name="rte_publish">显示我的徽章</string>
     <string name="rte_notice">你的 Twitch ID 将发送至 ReYohoho 并加入公开列表。关闭徽章显示不会删除记录。不会发送 Twitch 令牌或观看历史。</string>
     <string name="rte_confirm">公开我的 Twitch ID</string>

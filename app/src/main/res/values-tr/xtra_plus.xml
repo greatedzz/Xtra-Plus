@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · Arkadaşlar</string>
     <string name="rte_badges">ReYohoho rozetleri</string>
     <string name="rte_badges_summary">Herkese açık rozetleri adların önünde göster. Twitch kimliğini Takip bölümünden ayrıca yayımlayabilirsin.</string>
-    <string name="rte_counts">RTE: %1$d · Ekip: %2$d</string>
     <string name="rte_manage">Arkadaşlar ve istekler · Arkadaş ekle</string>
-    <string name="rte_profile">RTE profilim</string>
     <string name="rte_login">Rozetin için Xtra+ oturumu aç. RTE tarayıcıda açılır.</string>
-    <string name="rte_unavailable">RTE rozetleri yüklenemedi.</string>
-    <string name="rte_listed">Twitch kimliğin listede.</string>
     <string name="rte_publish">Rozetimi göster</string>
     <string name="rte_notice">Twitch kimliğin herkese açık liste için ReYohoho’ya gönderilecek. Rozetleri gizlemek kaydı silmez. Twitch erişim anahtarı ve izleme geçmişi gönderilmez.</string>
     <string name="rte_confirm">Twitch kimliğimi yayımla</string>

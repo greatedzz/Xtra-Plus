@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · Amis</string>
     <string name="rte_badges">Badges ReYohoho</string>
     <string name="rte_badges_summary">Afficher les badges publics avant les pseudos. La publication de votre identifiant Twitch se fait séparément dans Suivis.</string>
-    <string name="rte_counts">RTE : %1$d · Équipe : %2$d</string>
     <string name="rte_manage">Amis et invitations · Ajouter un ami</string>
-    <string name="rte_profile">Mon profil RTE</string>
     <string name="rte_login">Connectez-vous à Xtra+ pour votre badge. RTE s’ouvre dans le navigateur.</string>
-    <string name="rte_unavailable">Impossible de charger les badges RTE.</string>
-    <string name="rte_listed">Votre identifiant Twitch figure dans la liste.</string>
     <string name="rte_publish">Montrer mon badge</string>
     <string name="rte_notice">Votre identifiant Twitch sera envoyé à ReYohoho pour sa liste publique. Masquer les badges ne supprime pas votre inscription. Le jeton Twitch et l’historique de visionnage restent privés.</string>
     <string name="rte_confirm">Publier mon identifiant Twitch</string>

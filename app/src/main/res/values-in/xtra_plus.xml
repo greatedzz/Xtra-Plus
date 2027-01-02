@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · Teman</string>
     <string name="rte_badges">Lencana ReYohoho</string>
     <string name="rte_badges_summary">Tampilkan lencana publik sebelum nama. ID Twitch dapat diterbitkan terpisah di Mengikuti.</string>
-    <string name="rte_counts">RTE: %1$d · Staf: %2$d</string>
     <string name="rte_manage">Teman dan permintaan · Tambah teman</string>
-    <string name="rte_profile">Profil RTE saya</string>
     <string name="rte_login">Masuk ke Xtra+ untuk menerbitkan lencana. RTE terbuka di browser.</string>
-    <string name="rte_unavailable">Gagal memuat lencana RTE.</string>
-    <string name="rte_listed">ID Twitch Anda ada di daftar.</string>
     <string name="rte_publish">Tampilkan lencana saya</string>
     <string name="rte_notice">ID Twitch Anda akan dikirim ke ReYohoho untuk daftar publik. Menyembunyikan lencana tidak menghapus entri. Token Twitch dan riwayat tontonan tidak dikirim.</string>
     <string name="rte_confirm">Terbitkan ID Twitch saya</string>

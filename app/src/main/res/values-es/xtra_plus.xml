@@ -101,12 +101,8 @@
     <string name="rte_friends">ReYohoho · Amigos</string>
     <string name="rte_badges">Insignias de ReYohoho</string>
     <string name="rte_badges_summary">Mostrar insignias públicas antes de los nombres. Puedes publicar tu ID de Twitch por separado en Siguiendo.</string>
-    <string name="rte_counts">RTE: %1$d · Equipo: %2$d</string>
     <string name="rte_manage">Amigos y solicitudes · Añadir amigo</string>
-    <string name="rte_profile">Mi perfil de RTE</string>
     <string name="rte_login">Inicia sesión en Xtra+ para publicar tu insignia. RTE se abre en el navegador.</string>
-    <string name="rte_unavailable">No se pudieron cargar las insignias de RTE.</string>
-    <string name="rte_listed">Tu ID de Twitch figura en la lista.</string>
     <string name="rte_publish">Mostrar mi insignia</string>
     <string name="rte_notice">Se enviará tu ID de Twitch a ReYohoho para su lista pública. Ocultar las insignias no elimina el registro. No se envían el token de Twitch ni el historial de visualización.</string>
     <string name="rte_confirm">Publicar mi ID de Twitch</string>

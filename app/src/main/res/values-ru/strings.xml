@@ -646,12 +646,8 @@
     <string name="rte_friends">ReYohoho · Друзья</string>
     <string name="rte_badges">Значки ReYohoho</string>
     <string name="rte_badges_summary">Показывать значки перед никами. Свой Twitch ID можно опубликовать отдельно в разделе «Отслеживаемые».</string>
-    <string name="rte_counts">В списке RTE: %1$d · Команда: %2$d</string>
     <string name="rte_manage">Друзья и заявки · Добавить друга</string>
-    <string name="rte_profile">Мой профиль RTE</string>
     <string name="rte_login">Для своего значка войдите в Xtra+. Сайт RTE откроется в браузере.</string>
-    <string name="rte_unavailable">Не удалось загрузить список значков RTE</string>
-    <string name="rte_listed">Ваш Twitch ID есть в списке значков.</string>
     <string name="rte_publish">Показать мой значок другим</string>
     <string name="rte_notice">Ваш Twitch ID будет передан ReYohoho для публичного списка значков. Отключение значков в Xtra+ не удаляет запись. Токен Twitch и история просмотра не передаются.</string>
     <string name="rte_confirm">Опубликовать мой Twitch ID</string>
